@@ -46,6 +46,7 @@ export function usePublicRegistrationForm({
 	const [registered, setRegistered] = useState<
 		Record<string, CreatedPublicRegistration>
 	>({});
+	const [batchId, setBatchId] = useState(() => crypto.randomUUID());
 
 	const eventQuery = useQuery({
 		queryKey: ["public-event", eventSlug],
@@ -108,6 +109,7 @@ export function usePublicRegistrationForm({
 				formSlug,
 				sharedCustomFields: { registration_mode: formSlug },
 				registeredByEmail: leaderEmail,
+				batchId: attendees.length > 1 && !leaderEmail ? batchId : undefined,
 				bundle: bundleToken,
 				attendees: missing.map(({ attendee }) => ({
 					...attendee,
@@ -129,7 +131,7 @@ export function usePublicRegistrationForm({
 				const doneCount = attendees.length - summary.failedCount;
 				setSubmitError(
 					doneCount > 0
-						? `${doneCount} of ${attendees.length} people are registered. ${failed.attendee_name}: ${reason}. Submit again to register only the people still missing.`
+						? `${doneCount} of ${attendees.length} people are registered. ${failed.attendee_name || "One person"}: ${reason}. Submit again to register only the people still missing.`
 						: reason,
 				);
 				return null;
@@ -153,7 +155,10 @@ export function usePublicRegistrationForm({
 		isSubmitting,
 		submitError,
 		registered,
-		clearRegistered: () => setRegistered({}),
+		clearRegistered: () => {
+			setRegistered({});
+			setBatchId(crypto.randomUUID());
+		},
 		bundleData: bundleQuery.data ?? null,
 		bundleError: bundleQuery.error,
 		checkExistingRegistration,

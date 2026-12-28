@@ -1,3 +1,8 @@
+import type {
+	BaseFieldsData,
+	CustomField,
+} from "@/lib/public-registration/fields";
+
 export type PublicRegistrationMode = "conference" | "visitor" | "golf";
 
 export interface PublicRegistrationFormItem {
@@ -6,7 +11,9 @@ export interface PublicRegistrationFormItem {
 	description: string | null;
 	/** 0 open, 1 waiting list, 2 closed */
 	status: number;
-	custom_labels_data: Array<{ key: string; label: string }>;
+	custom_labels_data: CustomField[];
+	/** Missing from an API older than this panel. */
+	base_fields_data?: BaseFieldsData;
 }
 
 export interface PublicRegistrationFormsResponse {
@@ -26,7 +33,7 @@ export interface PublicTicketTypeItem {
 	max_attendees?: number | null;
 	allow_multiple_tickets_per_email: boolean;
 	custom_fields_data?: Record<string, string | number | boolean | null>;
-	custom_labels_data?: Array<{ key: string; label: string }>;
+	custom_labels_data?: CustomField[];
 }
 
 export interface PublicTicketTypesResponse {
@@ -122,6 +129,7 @@ export interface CreatePublicRegistrationPayload {
 	role?: string;
 	form_slug?: string;
 	registered_by_email?: string;
+	registration_batch_id?: string;
 	custom_fields_data?: Record<string, string>;
 	bundle?: string;
 }
@@ -154,6 +162,8 @@ export interface PublicTicketDetails {
 	role: string | null;
 	ticket_type: string;
 	price: number;
+	/** Missing from an API older than this panel. */
+	payment_status?: "pending" | "paid" | "failed" | "refunded_payment";
 	event: {
 		title: string;
 		start_date: string | null;

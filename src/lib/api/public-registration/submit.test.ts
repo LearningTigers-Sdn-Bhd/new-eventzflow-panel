@@ -17,7 +17,7 @@ mock.module("./endpoints", () => ({
 }));
 
 describe("public registration submit", () => {
-	test("inherits blank name and email from seat one without copying custom fields", async () => {
+	test("sends each seat as entered, without copying seat one", async () => {
 		registrationPayloads.length = 0;
 		const { submitGroupRegistrations } = await import("./submit");
 
@@ -25,6 +25,7 @@ describe("public registration submit", () => {
 			eventSlug: "event-slug",
 			ticketTypeId: 42,
 			registeredByEmail: "buyer@example.com",
+			batchId: "batch-1",
 			concurrency: 1,
 			attendees: [
 				{
@@ -42,8 +43,9 @@ describe("public registration submit", () => {
 
 		expect(registrationPayloads).toHaveLength(2);
 		expect(registrationPayloads[1]).toMatchObject({
-			attendee_name: "Seat One",
-			attendee_email: "buyer@example.com",
+			attendee_name: "",
+			attendee_email: "",
+			registration_batch_id: "batch-1",
 			custom_fields_data: { ic_passport_no: "P2" },
 		});
 		expect(registrationPayloads[1].custom_fields_data).not.toEqual(

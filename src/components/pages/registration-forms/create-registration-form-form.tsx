@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/select";
 import { createRegistrationForm } from "@/lib/api/registration-form";
 import { getEventTicketTypes, type TicketType } from "@/lib/api/ticket-type";
-import { buildCustomLabelsData, type CustomLabelInput } from "./custom-labels";
+import type { BaseFieldsData } from "@/lib/public-registration/fields";
+import { BaseFieldsEditor } from "./base-fields-editor";
+import {
+	buildCustomLabelsData,
+	type CustomLabelInput,
+	newCustomLabel,
+} from "./custom-labels";
 import { SortableCustomLabelItem } from "./sortable-custom-label-item";
 
 interface TicketTypeRuleInput {
@@ -82,6 +88,7 @@ export function CreateRegistrationFormForm({
 	const [ticketTypeRules, setTicketTypeRules] = useState<
 		Record<number, TicketTypeRuleInput>
 	>({});
+	const [baseFields, setBaseFields] = useState<BaseFieldsData>({});
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [customLabels, setCustomLabels] = useState<CustomLabelInput[]>([]);
 
@@ -124,6 +131,7 @@ export function CreateRegistrationFormForm({
 			slug: formData.slug,
 			description: formData.description || undefined,
 			status: Number.parseInt(formData.status, 10),
+			base_fields_data: baseFields,
 			custom_labels_data: buildCustomLabelsData(customLabels),
 			ticket_type_ids: selectedTicketTypeIds,
 			ticket_type_rules: selectedTicketTypeIds.map((ticketTypeId) => {
@@ -189,19 +197,16 @@ export function CreateRegistrationFormForm({
 	};
 
 	const addCustomLabel = () => {
-		setCustomLabels((prev) => [
-			...prev,
-			{ id: crypto.randomUUID(), value: "" },
-		]);
+		setCustomLabels((prev) => [...prev, newCustomLabel()]);
 	};
 
 	const removeCustomLabel = (id: string) => {
 		setCustomLabels((prev) => prev.filter((label) => label.id !== id));
 	};
 
-	const updateCustomLabel = (id: string, value: string) => {
+	const updateCustomLabel = (id: string, patch: Partial<CustomLabelInput>) => {
 		setCustomLabels((prev) =>
-			prev.map((label) => (label.id === id ? { ...label, value } : label)),
+			prev.map((label) => (label.id === id ? { ...label, ...patch } : label)),
 		);
 	};
 
@@ -213,7 +218,7 @@ export function CreateRegistrationFormForm({
 		updateRule(ticketTypeId, {
 			custom_labels: [
 				...(ticketTypeRules[ticketTypeId]?.custom_labels ?? []),
-				{ id: crypto.randomUUID(), value: "" },
+				newCustomLabel(),
 			],
 		});
 	};
@@ -232,11 +237,11 @@ export function CreateRegistrationFormForm({
 	const updateTicketTypeCustomLabel = (
 		ticketTypeId: number,
 		labelId: string,
-		value: string,
+		patch: Partial<CustomLabelInput>,
 	) => {
 		updateRule(ticketTypeId, {
 			custom_labels: (ticketTypeRules[ticketTypeId]?.custom_labels ?? []).map(
-				(label) => (label.id === labelId ? { ...label, value } : label),
+				(label) => (label.id === labelId ? { ...label, ...patch } : label),
 			),
 		});
 	};
@@ -322,6 +327,12 @@ export function CreateRegistrationFormForm({
 							disabled={createMutation.isPending}
 						/>
 
+						<BaseFieldsEditor
+							value={baseFields}
+							onChange={setBaseFields}
+							disabled={createMutation.isPending}
+						/>
+
 						<div className="space-y-3 rounded-none border bg-muted/20 p-4 md:p-5">
 							<div className="flex items-center justify-between gap-2">
 								<div>
@@ -359,7 +370,11 @@ export function CreateRegistrationFormForm({
 													label={`Field ${index + 1}`}
 													value={label.value}
 													onChange={(value) =>
-														updateCustomLabel(label.id, value)
+														updateCustomLabel(label.id, { value })
+													}
+													required={label.required}
+													onRequiredChange={(required) =>
+														updateCustomLabel(label.id, { required })
 													}
 													onRemove={() => removeCustomLabel(label.id)}
 													placeholder="e.g., Company Name"
@@ -519,7 +534,15 @@ export function CreateRegistrationFormForm({
 																									updateTicketTypeCustomLabel(
 																										tt.id,
 																										label.id,
-																										value,
+																										{ value },
+																									)
+																								}
+																								required={label.required}
+																								onRequiredChange={(required) =>
+																									updateTicketTypeCustomLabel(
+																										tt.id,
+																										label.id,
+																										{ required },
 																									)
 																								}
 																								onRemove={() =>

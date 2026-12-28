@@ -1,48 +1,59 @@
-export interface CustomLabelEntry {
-	key: string;
-	label: string;
-}
+import type { CustomField } from "@/lib/public-registration/fields";
 
 export interface CustomLabelInput {
 	id: string;
 	value: string;
+	required: boolean;
+	/** The field as last saved, absent for a new one. */
+	saved?: CustomField;
+}
+
+export const newCustomLabel = (): CustomLabelInput => ({
+	id: crypto.randomUUID(),
+	value: "",
+	required: false,
+});
+
+/** A saved field keeps its key until it is renamed; answers are stored by key. */
+function savedKey({ value, saved }: CustomLabelInput) {
+	return saved && saved.label.trim() === value.trim() ? saved.key : undefined;
 }
 
 export function buildCustomLabelsData(
 	labels: CustomLabelInput[],
-): CustomLabelEntry[] {
-	const result: CustomLabelEntry[] = [];
-	const keyCounts: Record<string, number> = {};
+): CustomField[] {
+	const result: CustomField[] = [];
+	const usedKeys = new Set(labels.map(savedKey));
 
 	for (const label of labels) {
 		const value = label.value.trim();
 		if (!value) continue;
 
-		const baseKey =
-			value
-				.toLowerCase()
-				.replace(/[^a-z0-9]+/g, "_")
-				.replace(/^_+|_+$/g, "") || "field";
+		let key = savedKey(label);
+		if (!key) {
+			const baseKey =
+				value
+					.toLowerCase()
+					.replace(/[^a-z0-9]+/g, "_")
+					.replace(/^_+|_+$/g, "") || "field";
+			key = baseKey;
+			for (let n = 2; usedKeys.has(key); n++) key = `${baseKey}_${n}`;
+			usedKeys.add(key);
+		}
 
-		const seenCount = keyCounts[baseKey] ?? 0;
-		keyCounts[baseKey] = seenCount + 1;
-
-		const key = seenCount === 0 ? baseKey : `${baseKey}_${seenCount + 1}`;
-		result.push({ key, label: value });
+		result.push({ key, label: value, required: label.required });
 	}
 
 	return result;
 }
 
 export function getInitialCustomLabels(
-	customLabelsData?: CustomLabelEntry[] | null,
+	customLabelsData?: CustomField[] | null,
 ): CustomLabelInput[] {
-	if (!customLabelsData || customLabelsData.length === 0) {
-		return [];
-	}
-
-	return customLabelsData.map((entry) => ({
+	return (customLabelsData ?? []).map((entry) => ({
 		id: crypto.randomUUID(),
 		value: entry.label,
+		required: entry.required ?? false,
+		saved: entry,
 	}));
 }

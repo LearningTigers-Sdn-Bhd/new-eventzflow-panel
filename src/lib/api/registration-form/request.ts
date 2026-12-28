@@ -3,6 +3,18 @@ import { z } from "zod";
 const customLabelEntrySchema = z.object({
 	key: z.string(),
 	label: z.string(),
+	required: z.boolean().optional(),
+});
+
+const baseFieldSchema = z.object({
+	label: z.string().optional(),
+	required: z.boolean().optional(),
+});
+
+const baseFieldsSchema = z.object({
+	attendee_name: baseFieldSchema.optional(),
+	attendee_email: baseFieldSchema.optional(),
+	attendee_phone: baseFieldSchema.optional(),
 });
 
 const ticketTypeRuleSchema = z.object({
@@ -27,6 +39,7 @@ export const createRegistrationFormSchema = z.object({
 	name: z.string().min(1, "Name is required"),
 	slug: z.string().min(1, "Slug is required"),
 	description: z.string().optional(),
+	base_fields_data: baseFieldsSchema.optional(),
 	custom_labels_data: z.array(customLabelEntrySchema).optional(),
 	status: z.number().int().optional(),
 	position: z.number().int().optional(),
@@ -40,6 +53,7 @@ export const updateRegistrationFormSchema = z.object({
 	name: z.string().min(1).optional(),
 	slug: z.string().min(1).optional(),
 	description: z.string().optional(),
+	base_fields_data: baseFieldsSchema.optional(),
 	custom_labels_data: z.array(customLabelEntrySchema).optional(),
 	status: z.number().int().optional(),
 	position: z.number().int().optional(),

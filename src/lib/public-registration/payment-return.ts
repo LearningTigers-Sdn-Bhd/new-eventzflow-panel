@@ -13,6 +13,14 @@ export function paymentReturnState(
 	return "unconfirmed";
 }
 
+/** For a ticket without an email, which the status endpoint can't look up. */
+export function ticketPaymentState(paymentStatus: string | undefined) {
+	if (paymentStatus === "paid") return "paid";
+	if (paymentStatus === "pending" || paymentStatus === "failed")
+		return "pending";
+	return "unconfirmed";
+}
+
 /**
  * Explains the `error` value the payment callback adds to the return URL.
  * Unknown values are raw exception text (and anyone can edit a URL), so they

@@ -26,6 +26,16 @@ describe("buildPublicRegistrationSteps", () => {
 		expect(steps.map((step) => step.id)).toEqual([2, 3, 4]);
 	});
 
+	test("leaves the email step out when it is skipped", () => {
+		const steps = buildPublicRegistrationSteps({
+			hasMultipleTicketTypes: true,
+			requiresPayment: false,
+			skipsEmailStep: true,
+		});
+
+		expect(steps.map((step) => step.id)).toEqual([1, 3, 4]);
+	});
+
 	test("hides ticket type step when only one ticket type", () => {
 		const steps = buildPublicRegistrationSteps({
 			hasMultipleTicketTypes: false,

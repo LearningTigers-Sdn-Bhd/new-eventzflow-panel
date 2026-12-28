@@ -12,7 +12,7 @@ export const registrationEmailSchema = z
 	.email("Enter a valid email address, like name@company.com");
 
 export const attendeeSchema = z.object({
-	attendee_name: z.string().trim().min(1, "Enter a name"),
+	attendee_name: z.string().trim(),
 	attendee_email: z
 		.string()
 		.trim()

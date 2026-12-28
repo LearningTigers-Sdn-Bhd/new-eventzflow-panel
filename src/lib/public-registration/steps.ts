@@ -1,6 +1,8 @@
 interface BuildPublicRegistrationStepsOptions {
 	hasMultipleTicketTypes: boolean;
 	requiresPayment: boolean;
+	/** Nobody has to give an email, so it is only asked for with the details. */
+	skipsEmailStep?: boolean;
 }
 
 export interface PublicRegistrationStep {
@@ -11,6 +13,7 @@ export interface PublicRegistrationStep {
 export function buildPublicRegistrationSteps({
 	hasMultipleTicketTypes,
 	requiresPayment,
+	skipsEmailStep = false,
 }: BuildPublicRegistrationStepsOptions): PublicRegistrationStep[] {
 	const steps: PublicRegistrationStep[] = [];
 
@@ -18,11 +21,11 @@ export function buildPublicRegistrationSteps({
 		steps.push({ id: 1, label: "Ticket Type" });
 	}
 
-	steps.push(
-		{ id: 2, label: "Email" },
-		{ id: 3, label: "Details" },
-		{ id: 4, label: "Confirm" },
-	);
+	if (!skipsEmailStep) {
+		steps.push({ id: 2, label: "Email" });
+	}
+
+	steps.push({ id: 3, label: "Details" }, { id: 4, label: "Confirm" });
 
 	if (requiresPayment) {
 		steps.push({ id: 5, label: "Payment" });

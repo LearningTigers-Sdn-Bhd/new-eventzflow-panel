@@ -4,6 +4,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AttendeeFormRow } from "@/lib/public-registration/attendee-state";
+import {
+	attendeeFieldId,
+	customFieldId,
+	type RegistrationFields,
+} from "@/lib/public-registration/fields";
 import { cn } from "@/lib/utils";
 import {
 	FIELD_CLASS,
@@ -48,7 +53,8 @@ export function AttendeesStep({
 	duplicateEmailIndexes,
 	fieldErrors,
 	registeredIds,
-	customLabels,
+	fields,
+	isEmailFixed,
 	hasAcceptedTerms,
 	canSubmit,
 	onAcceptTerms,
@@ -70,7 +76,9 @@ export function AttendeesStep({
 	fieldErrors: Record<string, string>;
 	/** Rows that already have a ticket after a partly failed submission. */
 	registeredIds: Set<string>;
-	customLabels: ReadonlyArray<readonly [key: string, label: string]>;
+	fields: RegistrationFields;
+	/** The first email was entered, and checked, on the email step. */
+	isEmailFixed: boolean;
 	hasAcceptedTerms: boolean;
 	canSubmit: boolean;
 	onAcceptTerms: (accepted: boolean) => void;
@@ -94,8 +102,9 @@ export function AttendeesStep({
 				<div className="divide-y">
 					{attendees.map((attendee, index) => {
 						const isRequired = index === 0 || !allowMultipleTicketsPerEmail;
+						const isPhoneRequired = isRequired && fields.phone.required;
 						const fieldId = (name: string) =>
-							`attendee-${name}-${attendee.row_id}`;
+							attendeeFieldId(name, attendee.row_id);
 						const isRegistered = registeredIds.has(attendee.row_id);
 						const emailError = duplicateEmailIndexes.has(index)
 							? "Another person already uses this email."
@@ -134,7 +143,10 @@ export function AttendeesStep({
 								<div className="grid gap-5 sm:grid-cols-2">
 									<div className="space-y-2 sm:col-span-2">
 										<Label htmlFor={fieldId("name")}>
-											Full name {isRequired ? <RequiredMark /> : null}
+											{fields.name.label}{" "}
+											{isRequired && fields.name.required ? (
+												<RequiredMark />
+											) : null}
 										</Label>
 										<Input
 											id={fieldId("name")}
@@ -145,37 +157,44 @@ export function AttendeesStep({
 											}
 											{...errorProps(fieldId("name"), nameError)}
 											className={FIELD_CLASS}
-											required={isRequired}
+											required={isRequired && fields.name.required}
 										/>
 										<FieldError id={fieldId("name")} message={nameError} />
 									</div>
 
 									<div className="space-y-2">
 										<Label htmlFor={fieldId("email")}>
-											Email address {isRequired ? <RequiredMark /> : null}
+											{fields.email.label}{" "}
+											{isRequired && fields.email.required ? (
+												<RequiredMark />
+											) : null}
 										</Label>
 										<Input
 											id={fieldId("email")}
 											type="email"
 											autoComplete={index === 0 ? "email" : "off"}
 											value={attendee.attendee_email}
-											readOnly={index === 0}
+											readOnly={isEmailFixed && index === 0}
 											onChange={(event) =>
 												onUpdate(index, "attendee_email", event.target.value)
 											}
 											{...errorProps(fieldId("email"), emailError)}
 											className={cn(
 												FIELD_CLASS,
-												index === 0 &&
+												isEmailFixed &&
+													index === 0 &&
 													"border-input bg-primary/15 text-foreground shadow-none dark:bg-primary/15",
 											)}
-											required={isRequired}
+											required={isRequired && fields.email.required}
 										/>
 										<FieldError id={fieldId("email")} message={emailError} />
 									</div>
 
 									<div className="space-y-2">
-										<Label htmlFor={fieldId("phone")}>Phone number</Label>
+										<Label htmlFor={fieldId("phone")}>
+											{fields.phone.label}{" "}
+											{isPhoneRequired ? <RequiredMark /> : null}
+										</Label>
 										<Input
 											id={fieldId("phone")}
 											type="tel"
@@ -187,25 +206,33 @@ export function AttendeesStep({
 											}
 											{...errorProps(fieldId("phone"), phoneError)}
 											className={FIELD_CLASS}
+											required={isPhoneRequired}
 										/>
 										<FieldError id={fieldId("phone")} message={phoneError} />
 									</div>
 
-									{customLabels.map(([key, label]) => (
-										<div key={key} className="flex flex-col gap-2">
-											<Label htmlFor={fieldId(key)} className="leading-snug">
-												{label}
-											</Label>
-											<Input
-												id={fieldId(key)}
-												value={attendee.custom_fields_data[key] ?? ""}
-												onChange={(event) =>
-													onUpdateCustomField(index, key, event.target.value)
-												}
-												className={cn(FIELD_CLASS, "mt-auto")}
-											/>
-										</div>
-									))}
+									{fields.custom.map(({ key, label, required }) => {
+										const id = customFieldId(key, attendee.row_id);
+										const isFieldRequired = isRequired && Boolean(required);
+										return (
+											<div key={key} className="flex flex-col gap-2">
+												<Label htmlFor={id} className="leading-snug">
+													{label} {isFieldRequired ? <RequiredMark /> : null}
+												</Label>
+												<Input
+													id={id}
+													value={attendee.custom_fields_data[key] ?? ""}
+													onChange={(event) =>
+														onUpdateCustomField(index, key, event.target.value)
+													}
+													{...errorProps(id, fieldErrors[id])}
+													className={cn(FIELD_CLASS, "mt-auto")}
+													required={isFieldRequired}
+												/>
+												<FieldError id={id} message={fieldErrors[id]} />
+											</div>
+										);
+									})}
 								</div>
 							</fieldset>
 						);

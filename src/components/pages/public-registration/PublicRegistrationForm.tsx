@@ -30,6 +30,13 @@ import {
 	syncAttendeeCustomFieldKeys,
 } from "@/lib/public-registration/attendee-state";
 import { hasRoom, lowestLimit } from "@/lib/public-registration/availability";
+import {
+	attendeeFieldId,
+	buildRegistrationFields,
+	fillRequiredFields,
+	getMissingFieldErrors,
+	mergeCustomFields,
+} from "@/lib/public-registration/fields";
 import { formatTicketPrice } from "@/lib/public-registration/format";
 import {
 	getOutstandingPayment,
@@ -40,6 +47,7 @@ import {
 import {
 	getPaymentReturnError,
 	paymentReturnState,
+	ticketPaymentState,
 } from "@/lib/public-registration/payment-return";
 import { openRazorpayCheckout } from "@/lib/public-registration/razorpay";
 import { buildPublicRegistrationSteps } from "@/lib/public-registration/steps";
@@ -90,6 +98,8 @@ export function PublicRegistrationForm({
 	const [email, setEmail] = useState("");
 	const [emailProblem, setEmailProblem] = useState<EmailProblem | null>(null);
 	const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+	// Already checked, or someone chose to get another ticket with it.
+	const [clearedEmail, setClearedEmail] = useState("");
 	const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<
 		number | null
 	>(null);
@@ -155,21 +165,23 @@ export function PublicRegistrationForm({
 				? null
 				: "sold_out";
 
-	// The form and the ticket type can ask for the same field; show it once.
-	const customLabels = useMemo(
-		() => [
-			...new Map(
-				[
-					...(registrationForm?.custom_labels_data ?? []),
-					...(selectedTicketType?.custom_labels_data ?? []),
-				].map(({ key, label }) => [key, label] as const),
+	const fields = useMemo(
+		() =>
+			buildRegistrationFields(
+				registrationForm?.base_fields_data,
+				mergeCustomFields(
+					registrationForm?.custom_labels_data,
+					selectedTicketType?.custom_labels_data,
+				),
 			),
-		],
-		[registrationForm?.custom_labels_data, selectedTicketType],
+		[registrationForm, selectedTicketType],
 	);
+	// Without a new registration to make, an email is the only way in.
+	const skipsEmailStep = !fields.email.required && !blockedReason;
+	const firstStep = skipsEmailStep ? 3 : 2;
 	const customLabelKeys = useMemo(
-		() => customLabels.map(([key]) => key),
-		[customLabels],
+		() => fields.custom.map(({ key }) => key),
+		[fields],
 	);
 
 	const registrationMode = selectedTicketType?.registration_mode ?? "single";
@@ -216,13 +228,14 @@ export function PublicRegistrationForm({
 		if (hasMultipleTicketTypes && !blockedReason) return;
 
 		setSelectedTicketTypeId(hasMultipleTicketTypes ? null : ticketTypes[0].id);
-		setCurrentStep(2);
+		setCurrentStep(firstStep);
 	}, [
 		loading,
 		currentStep,
 		ticketTypes,
 		hasMultipleTicketTypes,
 		blockedReason,
+		firstStep,
 	]);
 
 	// Only the configured maximum trims rows. Places left can drop while someone
@@ -285,12 +298,17 @@ export function PublicRegistrationForm({
 			setIsConfirmingPayment(true);
 			try {
 				const ticket = await loadTicket(publicId);
-				const status = await getPublicRegistrationStatus(
-					eventSlug,
-					ticket.attendee_email || urlEmail,
-					formSlug,
-				);
-				const state = paymentReturnState(status, publicId);
+				const ticketEmail = ticket.attendee_email || urlEmail;
+				const state = ticketEmail
+					? paymentReturnState(
+							await getPublicRegistrationStatus(
+								eventSlug,
+								ticketEmail,
+								formSlug,
+							),
+							publicId,
+						)
+					: ticketPaymentState(ticket.payment_status);
 				if (state === "unconfirmed") return unconfirmed();
 				if (state === "pending") return showPaymentError(null);
 			} catch (error) {
@@ -368,33 +386,28 @@ export function PublicRegistrationForm({
 		setCurrentStep(step);
 	}
 
-	async function handleEmailStepContinue() {
-		const parsedEmail = registrationEmailSchema.safeParse(email);
-		if (!parsedEmail.success) {
-			setEmailProblem({
-				title: "Check your email address",
-				message: parsedEmail.error.issues[0].message,
-			});
-			return;
-		}
-		const checkedEmail = parsedEmail.data;
-		setEmail(checkedEmail);
-		setEmailProblem(null);
+	/**
+	 * Whether this email can start a new registration. If not, it reports why or
+	 * moves to the registration that already exists.
+	 */
+	async function checkEmail(
+		checkedEmail: string,
+		report: (problem: EmailProblem) => void,
+	): Promise<boolean> {
 		setIsCheckingEmail(true);
-
 		try {
 			const status = await checkExistingRegistration(
 				checkedEmail.toLowerCase(),
 			);
 
 			if (status.blocked_exhibitor_upgrade) {
-				setEmailProblem({
+				report({
 					title: "Registration blocked",
 					message:
 						status.blocked_message ??
 						"Please complete your previous payment first.",
 				});
-				return;
+				return false;
 			}
 
 			const outstanding = getOutstandingPayment(
@@ -410,15 +423,15 @@ export function PublicRegistrationForm({
 					kind: "existing",
 					publicIds: status.paid_tickets.map((ticket) => ticket.public_id),
 				});
-				return;
+				return false;
 			}
 
 			if (status.has_rejected_application) {
-				setEmailProblem({
+				report({
 					title: "Application not approved",
 					message: status.rejected_message ?? "Thank you for your interest.",
 				});
-				return;
+				return false;
 			}
 
 			if (
@@ -427,7 +440,7 @@ export function PublicRegistrationForm({
 				outstanding.ticket.ticket_type_id === bundleTicketTypeId
 			) {
 				finish({ kind: "pay_offline", publicIds: outstanding.publicIds });
-				return;
+				return false;
 			}
 
 			if (outstanding) {
@@ -439,7 +452,7 @@ export function PublicRegistrationForm({
 				});
 				setPaymentError(null);
 				setCurrentStep(5);
-				return;
+				return false;
 			}
 
 			if (status.has_pending_payment) {
@@ -449,27 +462,44 @@ export function PublicRegistrationForm({
 						: "review",
 					publicIds: status.pending_tickets.map((ticket) => ticket.public_id),
 				});
-				return;
+				return false;
 			}
 
 			if (blockedReason) {
-				setEmailProblem({
+				report({
 					title: "No registration found",
 					message:
 						"Nothing is registered under this email. Try another one, or contact the event organizer.",
 				});
-				return;
+				return false;
 			}
 
-			goToAttendees(checkedEmail);
+			return true;
 		} catch (error) {
-			setEmailProblem({
+			report({
 				title: "Couldn't check this email",
 				message: errorMessage(error, "Please try again."),
 				canRetry: true,
 			});
+			return false;
 		} finally {
 			setIsCheckingEmail(false);
+		}
+	}
+
+	async function handleEmailStepContinue() {
+		const parsedEmail = registrationEmailSchema.safeParse(email);
+		if (!parsedEmail.success) {
+			setEmailProblem({
+				title: "Check your email address",
+				message: parsedEmail.error.issues[0].message,
+			});
+			return;
+		}
+		setEmail(parsedEmail.data);
+		setEmailProblem(null);
+		if (await checkEmail(parsedEmail.data, setEmailProblem)) {
+			goToAttendees(parsedEmail.data);
 		}
 	}
 
@@ -501,24 +531,43 @@ export function PublicRegistrationForm({
 		setFieldErrors({});
 	}
 
-	function goToReview(event: FormEvent) {
+	async function goToReview(event: FormEvent) {
 		event.preventDefault();
 
-		const seats = fillBlankSeats(attendees);
+		const seats = allowMultipleTicketsPerEmail
+			? fillRequiredFields(fillBlankSeats(attendees), fields)
+			: attendees;
 		const parsed = simpleRegistrationSchema.safeParse({ attendees: seats });
-		if (!parsed.success) {
-			const errors: Record<string, string> = {};
-			for (const issue of parsed.error.issues) {
-				const [, index, field] = issue.path;
-				const id = `${String(field).replace("_", "-")}-${seats[Number(index)].row_id}`;
-				errors[id] ??= issue.message;
-			}
+		const errors = getMissingFieldErrors(seats, fields);
+		for (const issue of parsed.error?.issues ?? []) {
+			const [, index, field] = issue.path;
+			const id = attendeeFieldId(
+				String(field).replace("attendee_", ""),
+				seats[Number(index)].row_id,
+			);
+			errors[id] ??= issue.message;
+		}
+		if (Object.keys(errors).length > 0) {
 			setFieldErrors(errors);
 			document.getElementById(Object.keys(errors)[0])?.focus();
 			return;
 		}
 
 		setAttendees(seats);
+		if (skipsEmailStep) {
+			const leader = seats[0];
+			const leaderEmail = leader.attendee_email.trim();
+			setEmail(leaderEmail);
+			if (leaderEmail && leaderEmail !== clearedEmail) {
+				const canContinue = await checkEmail(leaderEmail, ({ message }) => {
+					const id = attendeeFieldId("email", leader.row_id);
+					setFieldErrors({ [id]: message });
+					document.getElementById(id)?.focus();
+				});
+				if (!canContinue) return;
+				setClearedEmail(leaderEmail);
+			}
+		}
 		setCurrentStep(4);
 	}
 
@@ -528,7 +577,7 @@ export function PublicRegistrationForm({
 		const tickets = await submit({
 			attendees,
 			ticketType: selectedTicketType,
-			leaderEmail: isGroup ? email : undefined,
+			leaderEmail: (isGroup && email) || undefined,
 		});
 		if (!tickets) return;
 
@@ -706,6 +755,7 @@ export function PublicRegistrationForm({
 	const steps = buildPublicRegistrationSteps({
 		hasMultipleTicketTypes,
 		requiresPayment,
+		skipsEmailStep,
 	});
 	const isLookupOnly = blockedReason !== null && currentStep === 2;
 
@@ -740,12 +790,13 @@ export function PublicRegistrationForm({
 						ticketTypes={ticketTypes}
 						selectedId={selectedTicketTypeId}
 						onSelect={setSelectedTicketTypeId}
-						onContinue={() => setCurrentStep(2)}
+						onContinue={() => setCurrentStep(firstStep)}
 					/>
 				) : null}
 
 				{currentStep === 2 ? (
 					<EmailStep
+						label={fields.email.label}
 						email={email}
 						onEmailChange={(value) => {
 							setEmail(value);
@@ -779,12 +830,14 @@ export function PublicRegistrationForm({
 						duplicateEmailIndexes={duplicateEmailIndexes}
 						fieldErrors={fieldErrors}
 						registeredIds={registeredIds}
-						customLabels={customLabels}
+						fields={fields}
+						isEmailFixed={!skipsEmailStep}
 						hasAcceptedTerms={hasAcceptedTerms}
 						canSubmit={
 							selectedTicketType !== null &&
 							duplicateEmailIndexes.size === 0 &&
-							hasAcceptedTerms
+							hasAcceptedTerms &&
+							!isCheckingEmail
 						}
 						onAcceptTerms={setHasAcceptedTerms}
 						onUpdate={(index, key, value) =>
@@ -802,7 +855,10 @@ export function PublicRegistrationForm({
 						onRemove={removeAttendee}
 						// The email and ticket type are fixed once someone is registered.
 						onBack={
-							registeredIds.size > 0 ? undefined : () => setCurrentStep(2)
+							registeredIds.size > 0 ||
+							(skipsEmailStep && !hasMultipleTicketTypes)
+								? undefined
+								: () => setCurrentStep(skipsEmailStep ? 1 : 2)
 						}
 						onSubmit={goToReview}
 					/>
@@ -817,7 +873,7 @@ export function PublicRegistrationForm({
 						error={submitError}
 						attendees={attendees}
 						isGroup={isGroup}
-						customLabels={customLabels}
+						fields={fields}
 						isSubmitting={isSubmitting}
 						onBack={() => setCurrentStep(3)}
 						onSubmit={confirmInformation}
@@ -853,11 +909,12 @@ export function PublicRegistrationForm({
 							allowMultipleTicketsPerEmail && !blockedReason
 								? () => {
 										resetTo(3);
+										setClearedEmail(email);
 										goToAttendees(email);
 									}
 								: undefined
 						}
-						onUseAnotherEmail={() => resetTo(2)}
+						onUseAnotherEmail={() => resetTo(firstStep)}
 					/>
 				) : null}
 			</div>

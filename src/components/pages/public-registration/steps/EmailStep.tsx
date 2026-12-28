@@ -24,6 +24,7 @@ const BLOCKED_TITLES = {
 };
 
 export function EmailStep({
+	label,
 	email,
 	onEmailChange,
 	ticket,
@@ -33,6 +34,7 @@ export function EmailStep({
 	onBack,
 	onContinue,
 }: {
+	label: string;
 	email: string;
 	onEmailChange: (email: string) => void;
 	ticket: { name: string; price: string } | null;
@@ -63,7 +65,7 @@ export function EmailStep({
 			<form onSubmit={handleSubmit}>
 				<div className="space-y-5">
 					<div className="space-y-2">
-						<Label htmlFor="registration-email">Email address</Label>
+						<Label htmlFor="registration-email">{label}</Label>
 						<Input
 							id="registration-email"
 							type="email"

@@ -35,6 +35,7 @@ function transformRegistrationForm(
 		name: backend.name,
 		slug: backend.slug,
 		description: backend.description,
+		baseFieldsData: backend.base_fields_data ?? {},
 		customLabelsData: backend.custom_labels_data ?? [],
 		status: normalizeRegistrationFormStatus(backend.status),
 		position: backend.position,

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import type { PublicTicketTypeItem } from "@/lib/api/public-registration";
 import type { AttendeeFormRow } from "@/lib/public-registration/attendee-state";
+import type { RegistrationFields } from "@/lib/public-registration/fields";
 import { RegistrationNotice } from "../RegistrationNotice";
 import { PRIMARY_BUTTON_CLASS, StepActions, StepFrame } from "./StepFrame";
 
@@ -21,7 +22,7 @@ export function ReviewStep({
 	error,
 	attendees,
 	isGroup,
-	customLabels,
+	fields,
 	isSubmitting,
 	onBack,
 	onSubmit,
@@ -33,7 +34,7 @@ export function ReviewStep({
 	error: string | null;
 	attendees: AttendeeFormRow[];
 	isGroup: boolean;
-	customLabels: ReadonlyArray<readonly [key: string, label: string]>;
+	fields: RegistrationFields;
 	isSubmitting: boolean;
 	onBack: () => void;
 	onSubmit: () => void;
@@ -70,18 +71,21 @@ export function ReviewStep({
 							<h3 className="mb-3 font-semibold">Person {index + 1}</h3>
 						) : null}
 						<dl className="space-y-3">
-							<ReviewRow label="Full name" value={attendee.attendee_name} />
 							<ReviewRow
-								label="Email address"
+								label={fields.name.label}
+								value={attendee.attendee_name}
+							/>
+							<ReviewRow
+								label={fields.email.label}
 								value={attendee.attendee_email}
 							/>
 							{attendee.attendee_phone && (
 								<ReviewRow
-									label="Phone number"
+									label={fields.phone.label}
 									value={attendee.attendee_phone}
 								/>
 							)}
-							{customLabels.map(([key, label]) => (
+							{fields.custom.map(({ key, label }) => (
 								<ReviewRow
 									key={key}
 									label={label}

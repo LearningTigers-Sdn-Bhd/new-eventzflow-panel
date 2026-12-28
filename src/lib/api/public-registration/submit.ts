@@ -34,6 +34,8 @@ export async function submitGroupRegistrations(params: {
 	formSlug?: string;
 	sharedCustomFields?: Record<string, string>;
 	registeredByEmail?: string;
+	/** Ties a group together for payment when its leader gave no email. */
+	batchId?: string;
 	attendees: Array<{
 		attendee_name: string;
 		attendee_email?: string;
@@ -57,16 +59,14 @@ export async function submitGroupRegistrations(params: {
 
 			try {
 				const data = await createPublicRegistration(params.eventSlug, {
-					attendee_name:
-						attendee.attendee_name?.trim() || params.attendees[0].attendee_name,
-					attendee_email:
-						attendee.attendee_email?.trim() ||
-						params.attendees[0].attendee_email,
+					attendee_name: attendee.attendee_name,
+					attendee_email: attendee.attendee_email,
 					attendee_phone: attendee.attendee_phone,
 					ticket_type_id: params.ticketTypeId,
 					role: params.role,
 					form_slug: params.formSlug,
 					registered_by_email: params.registeredByEmail,
+					registration_batch_id: params.batchId,
 					...(params.bundle ? { bundle: params.bundle } : {}),
 					custom_fields_data: {
 						...(params.sharedCustomFields ?? {}),

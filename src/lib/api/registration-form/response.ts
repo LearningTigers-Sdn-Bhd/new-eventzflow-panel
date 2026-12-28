@@ -1,7 +1,7 @@
-export interface CustomLabelEntry {
-	key: string;
-	label: string;
-}
+import type {
+	BaseFieldsData,
+	CustomField,
+} from "@/lib/public-registration/fields";
 
 export interface BackendRegistrationFormTicketType {
 	id: number;
@@ -11,7 +11,7 @@ export interface BackendRegistrationFormTicketType {
 	registration_mode?: "single" | "group";
 	min_attendees?: number;
 	max_attendees?: number | null;
-	custom_labels_data?: CustomLabelEntry[];
+	custom_labels_data?: CustomField[];
 }
 
 export interface BackendRegistrationForm {
@@ -20,7 +20,9 @@ export interface BackendRegistrationForm {
 	name: string;
 	slug: string;
 	description: string | null;
-	custom_labels_data: CustomLabelEntry[];
+	/** Missing from an API older than this panel. */
+	base_fields_data?: BaseFieldsData;
+	custom_labels_data: CustomField[];
 	status: number | "active" | "inactive";
 	position: number | null;
 	vehicle?: boolean;
@@ -48,7 +50,7 @@ export interface RegistrationFormTicketType {
 	registrationMode: "single" | "group";
 	minAttendees: number;
 	maxAttendees: number | null;
-	customLabelsData: CustomLabelEntry[];
+	customLabelsData: CustomField[];
 }
 
 export interface RegistrationForm {
@@ -57,7 +59,8 @@ export interface RegistrationForm {
 	name: string;
 	slug: string;
 	description: string | null;
-	customLabelsData: CustomLabelEntry[];
+	baseFieldsData: BaseFieldsData;
+	customLabelsData: CustomField[];
 	status: number;
 	position: number | null;
 	vehicle: boolean;
