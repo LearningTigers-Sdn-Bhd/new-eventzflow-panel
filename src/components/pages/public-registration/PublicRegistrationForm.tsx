@@ -20,6 +20,7 @@ import {
 	type PublicTicketTypeItem,
 	registrationEmailSchema,
 	simpleRegistrationSchema,
+	uploadPublicPaymentReceipt,
 	verifyPublicPayment,
 } from "@/lib/api/public-registration";
 import {
@@ -44,6 +45,10 @@ import {
 	type SavedCheckout,
 	saveCheckout,
 } from "@/lib/public-registration/outstanding-payment";
+import {
+	buildPayLaterUrl,
+	withPaymentDefaults,
+} from "@/lib/public-registration/payment-options";
 import {
 	getPaymentReturnError,
 	paymentReturnState,
@@ -210,6 +215,7 @@ export function PublicRegistrationForm({
 	const unitPrice = isCoveredByBundle
 		? 0
 		: Number(selectedTicketType?.price ?? 0);
+	const paymentOptions = withPaymentDefaults(registrationForm?.payment_options);
 	const requiresPayment =
 		checkout !== null || (unitPrice > 0 && !isWaitingList);
 	const priceLabel = isWaitingList
@@ -268,7 +274,7 @@ export function PublicRegistrationForm({
 	useEffect(() => {
 		const search = new URLSearchParams(window.location.search);
 		const step = search.get("step");
-		if (step !== "success" && step !== "payment") return;
+		if (step !== "success" && step !== "payment" && step !== "pay") return;
 
 		const ticketPublicId = search.get("ticket");
 		const urlEmail = search.get("email") ?? "";
@@ -284,6 +290,17 @@ export function PublicRegistrationForm({
 		async function loadTicket(publicId: string) {
 			const ticket = await getPublicTicketDetails(eventSlug, publicId);
 			setExistingTicket(ticket);
+			const due = ticket.payment_due;
+			if (due) {
+				setCheckout(
+					(current) =>
+						current && {
+							...current,
+							total: current.total ?? Number(due.amount),
+							people: due.people,
+						},
+				);
+			}
 			setEmail((current) => current || (ticket.attendee_email ?? ""));
 			return ticket;
 		}
@@ -323,6 +340,52 @@ export function PublicRegistrationForm({
 			}
 			setResult({ kind: "paid", publicIds });
 			setCurrentStep(6);
+		}
+
+		function complete(next: RegistrationResult) {
+			setResult(next);
+			setCurrentStep(6);
+		}
+
+		// The link from the payment email, or saved after choosing to pay later.
+		async function openPayLink(publicId: string) {
+			setIsConfirmingPayment(true);
+			try {
+				const ticket = await loadTicket(publicId);
+				const due = ticket.payment_due;
+				if (ticket.payment_status === "paid") {
+					complete({ kind: "registered", publicIds: [publicId] });
+				} else if (!due) {
+					complete({ kind: "review", publicIds: [publicId] });
+				} else {
+					setCheckout({
+						ticketPublicId: publicId,
+						publicIds: [publicId],
+						total: Number(due.amount),
+						people: due.people,
+					});
+					if (due.proof_uploaded) {
+						complete({ kind: "receipt", publicIds: [publicId] });
+					} else {
+						setCurrentStep(5);
+					}
+				}
+			} catch (error) {
+				console.error(error);
+				if (errorMessage(error, "") === "Ticket not found") {
+					setCheckout({ ticketPublicId: null, publicIds: [], total: null });
+					showPaymentError("not_found");
+				} else {
+					complete({ kind: "unconfirmed", publicIds: [publicId] });
+				}
+			} finally {
+				setIsConfirmingPayment(false);
+			}
+		}
+
+		if (step === "pay" && ticketPublicId) {
+			openPayLink(ticketPublicId);
+			return;
 		}
 
 		setEmail(urlEmail);
@@ -444,13 +507,31 @@ export function PublicRegistrationForm({
 			}
 
 			if (outstanding) {
+				// A bank transfer needs the exact amount before it is made.
+				const due =
+					outstanding.total === null && paymentOptions.manual
+						? (
+								await getPublicTicketDetails(
+									eventSlug,
+									outstanding.ticket.public_id,
+								)
+							).payment_due
+						: null;
 				setExistingTicket(outstanding.ticket);
 				setCheckout({
 					ticketPublicId: outstanding.ticket.public_id,
 					publicIds: outstanding.publicIds,
-					total: outstanding.total,
+					total: due ? Number(due.amount) : outstanding.total,
+					people: due?.people,
 				});
 				setPaymentError(null);
+				if (
+					outstanding.ticket.payment_proof_uploaded &&
+					outstanding.ticket.payment_status !== "failed"
+				) {
+					finish({ kind: "receipt", publicIds: outstanding.publicIds });
+					return false;
+				}
 				setCurrentStep(5);
 				return false;
 			}
@@ -622,7 +703,7 @@ export function PublicRegistrationForm({
 
 			// The order is what gets charged, so it has the last word on the total.
 			const total = order.amount ? order.amount / 100 : checkout.total;
-			setCheckout({ ticketPublicId, publicIds, total });
+			setCheckout({ ...checkout, total });
 			saveCheckout(ticketPublicId, { publicIds, total });
 
 			await openRazorpayCheckout({
@@ -654,6 +735,25 @@ export function PublicRegistrationForm({
 			});
 		} catch (error) {
 			setPaymentError(errorMessage(error, "Unable to start payment."));
+			setIsPaymentProcessing(false);
+		}
+	}
+
+	async function handleSubmitReceipt(receipt: File) {
+		if (!checkout?.ticketPublicId) return;
+		setIsPaymentProcessing(true);
+		setPaymentError(null);
+		try {
+			await uploadPublicPaymentReceipt(
+				eventSlug,
+				checkout.ticketPublicId,
+				checkout.publicIds.filter((id) => id !== checkout.ticketPublicId),
+				receipt,
+			);
+			finish({ kind: "receipt", publicIds: checkout.publicIds });
+		} catch (error) {
+			setPaymentError(errorMessage(error, "Couldn't send your receipt."));
+		} finally {
 			setIsPaymentProcessing(false);
 		}
 	}
@@ -697,7 +797,7 @@ export function PublicRegistrationForm({
 											"",
 										extraAttendees:
 											(existingTicket && checkout
-												? checkout.publicIds.length
+												? (checkout.people ?? checkout.publicIds.length)
 												: attendees.length) - 1,
 									}
 						}
@@ -882,13 +982,14 @@ export function PublicRegistrationForm({
 
 				{currentStep === 5 && checkout ? (
 					<PaymentStep
+						options={paymentOptions}
 						ticketName={existingTicket?.ticket_type ?? selectedTicketType?.name}
 						amount={
 							checkout.total === null ? null : formatTicketPrice(checkout.total)
 						}
 						detail={
-							checkout.publicIds.length > 1
-								? `${checkout.publicIds.length} people`
+							(checkout.people ?? checkout.publicIds.length) > 1
+								? `${checkout.people ?? checkout.publicIds.length} people`
 								: null
 						}
 						referenceId={checkout.ticketPublicId}
@@ -896,6 +997,16 @@ export function PublicRegistrationForm({
 						isProcessing={isPaymentProcessing}
 						canPay={!isPaymentProcessing}
 						onPay={handleProceedPayment}
+						onSubmitReceipt={handleSubmitReceipt}
+						onPayLater={
+							paymentOptions.pay_later
+								? () =>
+										finish({
+											kind: "pay_later",
+											publicIds: checkout.publicIds,
+										})
+								: undefined
+						}
 						onStartOver={checkout.ticketPublicId ? undefined : () => resetTo(1)}
 					/>
 				) : null}
@@ -905,6 +1016,20 @@ export function PublicRegistrationForm({
 						result={result}
 						eventSlug={eventSlug}
 						email={email}
+						payUrl={
+							checkout?.ticketPublicId
+								? buildPayLaterUrl(
+										window.location.origin,
+										eventSlug,
+										formSlug,
+										checkout.ticketPublicId,
+									)
+								: null
+						}
+						onPay={() => {
+							setPaymentError(null);
+							setCurrentStep(5);
+						}}
 						onGetAnother={
 							allowMultipleTicketsPerEmail && !blockedReason
 								? () => {

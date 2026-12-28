@@ -55,6 +55,8 @@ export function getOutstandingPayment(
 export interface SavedCheckout {
 	publicIds: string[];
 	total: number | null;
+	/** Set when the group is bigger than the ids we know. */
+	people?: number;
 }
 
 const storageKey = (publicId: string) => `registration-checkout:${publicId}`;

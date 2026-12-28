@@ -17,6 +17,15 @@ const baseFieldsSchema = z.object({
 	attendee_phone: baseFieldSchema.optional(),
 });
 
+const paymentOptionsSchema = z.object({
+	online: z.boolean(),
+	manual: z.boolean(),
+	pay_later: z.boolean(),
+	bank_name: z.string().optional(),
+	account_number: z.string().optional(),
+	account_name: z.string().optional(),
+});
+
 const ticketTypeRuleSchema = z.object({
 	ticket_type_id: z.number().int(),
 	registration_mode: z.enum(["single", "group"]),
@@ -40,6 +49,7 @@ export const createRegistrationFormSchema = z.object({
 	slug: z.string().min(1, "Slug is required"),
 	description: z.string().optional(),
 	base_fields_data: baseFieldsSchema.optional(),
+	payment_options: paymentOptionsSchema.optional(),
 	custom_labels_data: z.array(customLabelEntrySchema).optional(),
 	status: z.number().int().optional(),
 	position: z.number().int().optional(),
@@ -54,6 +64,7 @@ export const updateRegistrationFormSchema = z.object({
 	slug: z.string().min(1).optional(),
 	description: z.string().optional(),
 	base_fields_data: baseFieldsSchema.optional(),
+	payment_options: paymentOptionsSchema.optional(),
 	custom_labels_data: z.array(customLabelEntrySchema).optional(),
 	status: z.number().int().optional(),
 	position: z.number().int().optional(),

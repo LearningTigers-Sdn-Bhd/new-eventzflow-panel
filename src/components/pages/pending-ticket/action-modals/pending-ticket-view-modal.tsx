@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock, ExternalLink } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { isImageUrlValue } from "@/lib/utils/custom-fields-display";
@@ -77,6 +78,9 @@ function Field({
 }
 
 function DocumentImage({ label, url }: { label: string; url: string }) {
+	// PDFs can't be shown as an image.
+	const [hasPreview, setHasPreview] = useState(true);
+
 	return (
 		<tr className="border-b last:border-b-0">
 			<td colSpan={2} className="px-3 py-2.5 sm:px-4 sm:py-3">
@@ -90,19 +94,26 @@ function DocumentImage({ label, url }: { label: string; url: string }) {
 						rel="noopener noreferrer"
 						className="flex items-center gap-1 text-primary text-xs hover:underline"
 					>
-						Open full image
+						Open file
 						<ExternalLink className="size-3" />
 					</a>
 				</div>
-				<a href={url} target="_blank" rel="noopener noreferrer">
-					<div className="relative aspect-video w-full overflow-hidden rounded-none border bg-muted">
-						<img
-							src={url}
-							alt={label}
-							className="h-full w-full object-contain"
-						/>
-					</div>
-				</a>
+				{hasPreview ? (
+					<a href={url} target="_blank" rel="noopener noreferrer">
+						<div className="relative aspect-video w-full overflow-hidden rounded-none border bg-muted">
+							<img
+								src={url}
+								alt={label}
+								onError={() => setHasPreview(false)}
+								className="h-full w-full object-contain"
+							/>
+						</div>
+					</a>
+				) : (
+					<p className="text-muted-foreground text-sm">
+						No preview for this file. Open it to view.
+					</p>
+				)}
 			</td>
 		</tr>
 	);

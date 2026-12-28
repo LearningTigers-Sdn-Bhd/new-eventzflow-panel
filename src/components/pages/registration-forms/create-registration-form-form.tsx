@@ -24,12 +24,18 @@ import {
 import { createRegistrationForm } from "@/lib/api/registration-form";
 import { getEventTicketTypes, type TicketType } from "@/lib/api/ticket-type";
 import type { BaseFieldsData } from "@/lib/public-registration/fields";
+import {
+	DEFAULT_PAYMENT_OPTIONS,
+	getPaymentOptionErrors,
+	type PaymentOptions,
+} from "@/lib/public-registration/payment-options";
 import { BaseFieldsEditor } from "./base-fields-editor";
 import {
 	buildCustomLabelsData,
 	type CustomLabelInput,
 	newCustomLabel,
 } from "./custom-labels";
+import { PaymentOptionsEditor } from "./payment-options-editor";
 import { SortableCustomLabelItem } from "./sortable-custom-label-item";
 
 interface TicketTypeRuleInput {
@@ -89,6 +95,9 @@ export function CreateRegistrationFormForm({
 		Record<number, TicketTypeRuleInput>
 	>({});
 	const [baseFields, setBaseFields] = useState<BaseFieldsData>({});
+	const [paymentOptions, setPaymentOptions] = useState<PaymentOptions>(
+		DEFAULT_PAYMENT_OPTIONS,
+	);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [customLabels, setCustomLabels] = useState<CustomLabelInput[]>([]);
 
@@ -116,12 +125,15 @@ export function CreateRegistrationFormForm({
 		e.preventDefault();
 		setErrors({});
 
-		const newErrors: Record<string, string> = {};
+		const newErrors: Record<string, string> = {
+			...getPaymentOptionErrors(paymentOptions),
+		};
 		if (!formData.name) newErrors.name = "Name is required";
 		if (!formData.slug) newErrors.slug = "Slug is required";
 
 		if (Object.keys(newErrors).length > 0) {
 			setErrors(newErrors);
+			toast.error(Object.values(newErrors)[0]);
 			return;
 		}
 
@@ -132,6 +144,7 @@ export function CreateRegistrationFormForm({
 			description: formData.description || undefined,
 			status: Number.parseInt(formData.status, 10),
 			base_fields_data: baseFields,
+			payment_options: paymentOptions,
 			custom_labels_data: buildCustomLabelsData(customLabels),
 			ticket_type_ids: selectedTicketTypeIds,
 			ticket_type_rules: selectedTicketTypeIds.map((ticketTypeId) => {
@@ -386,6 +399,16 @@ export function CreateRegistrationFormForm({
 								</DndContext>
 							) : null}
 						</div>
+
+						<PaymentOptionsEditor
+							value={paymentOptions}
+							errors={errors}
+							onChange={(next) => {
+								setPaymentOptions(next);
+								setErrors({});
+							}}
+							disabled={createMutation.isPending}
+						/>
 
 						{ticketTypes && ticketTypes.length > 0 && (
 							<div className="space-y-3">

@@ -2,6 +2,7 @@ import type {
 	BaseFieldsData,
 	CustomField,
 } from "@/lib/public-registration/fields";
+import type { PaymentOptions } from "@/lib/public-registration/payment-options";
 
 export interface BackendRegistrationFormTicketType {
 	id: number;
@@ -22,6 +23,7 @@ export interface BackendRegistrationForm {
 	description: string | null;
 	/** Missing from an API older than this panel. */
 	base_fields_data?: BaseFieldsData;
+	payment_options?: Partial<PaymentOptions>;
 	custom_labels_data: CustomField[];
 	status: number | "active" | "inactive";
 	position: number | null;
@@ -60,6 +62,7 @@ export interface RegistrationForm {
 	slug: string;
 	description: string | null;
 	baseFieldsData: BaseFieldsData;
+	paymentOptions: PaymentOptions;
 	customLabelsData: CustomField[];
 	status: number;
 	position: number | null;
