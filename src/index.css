@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:where(.dark, .dark *):not(:where(.force-light, .force-light *)));
+@custom-variant dark (
+	&:where(.dark, .dark *):not(:where(.force-light, .force-light *))
+);
 
 @theme {
 	--font-sans:
@@ -241,4 +243,153 @@ body {
 	.page-header {
 		@apply flex flex-col items-start justify-between gap-4 py-4 md:flex-row lg:gap-2;
 	}
+}
+
+/* Keep native controls and shared UI primitives on the same palette. */
+.registration-theme {
+	color-scheme: light;
+	--background: #f2f8f4;
+	--foreground: #10251c;
+	--card: #fff;
+	--card-foreground: var(--foreground);
+	--primary: #087444;
+	--primary-foreground: #fff;
+	--muted: #edf4ef;
+	--muted-foreground: #50645a;
+	--accent: var(--muted);
+	--accent-foreground: var(--foreground);
+	--destructive: #b42332;
+	--border: #d5e2da;
+	--input: #788d81;
+	--ring: var(--primary);
+	overflow-wrap: anywhere;
+}
+
+.dark .registration-theme {
+	color-scheme: dark;
+	--background: #0b1410;
+	--foreground: #f1fbf5;
+	--card: #101c17;
+	--primary: #63e798;
+	--primary-foreground: #072c18;
+	--muted: #22352b;
+	--muted-foreground: #bacfc2;
+	--destructive: #ff9399;
+	--border: #354d40;
+	--input: #819d8e;
+}
+
+.registration-theme::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-image: radial-gradient(
+		circle,
+		var(--primary) 0.8px,
+		transparent 1px
+	);
+	background-size: 20px 20px;
+	opacity: 0.13;
+	mask-image: linear-gradient(110deg, black 25%, transparent 67%, black);
+}
+
+.registration-sketch {
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+	color: var(--primary);
+	opacity: 0.32;
+	width: min(36vw, 32rem);
+	top: 0;
+	right: 0;
+	mask-image: linear-gradient(to bottom, black 35%, transparent);
+}
+
+@media (width < 64rem) {
+	.registration-sketch {
+		top: auto;
+		bottom: 0;
+		width: min(75vw, 22rem);
+		transform: scaleY(-1);
+		opacity: 0.23;
+	}
+}
+
+.registration-layout {
+	@apply p-2 pb-0 sm:p-3 lg:grid lg:min-h-dvh lg:p-4 lg:grid-cols-[minmax(0,43fr)_minmax(0,57fr)];
+}
+
+.registration-cover {
+	@apply relative isolate overflow-hidden rounded-2xl px-4 py-5 lg:rounded-3xl text-white sm:px-8 lg:sticky lg:top-4 lg:flex lg:min-h-[calc(100dvh-2rem)] lg:flex-col lg:justify-center lg:self-start lg:px-[5vw] lg:pt-14 lg:pb-40;
+	background: linear-gradient(115deg, #052c24 5%, #08482f 65%, #08753d);
+}
+
+/* Keep the artwork away from date and venue text on narrow screens. */
+@media (width < 64rem) {
+	.registration-cover::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(transparent 1rem, #06322199 7rem, #063221cc);
+		pointer-events: none;
+	}
+}
+
+.registration-cover:has([data-slot="dialog-trigger"]) {
+	@apply lg:pb-10;
+}
+
+.registration-cover:has(a) {
+	@apply pt-1.5 lg:pt-10;
+}
+
+.registration-art {
+	position: absolute;
+	z-index: -1;
+	width: 21rem;
+	right: -10rem;
+	top: -6rem;
+	transform: rotate(30deg);
+	mask-image: linear-gradient(60deg, transparent 23%, black 62%);
+}
+
+@media (min-width: 64rem) {
+	.registration-art {
+		top: auto;
+		bottom: -17rem;
+		width: 33rem;
+		right: -6rem;
+		transform: rotate(-22deg);
+		mask-image: linear-gradient(202deg, transparent 11%, black 42%);
+	}
+}
+
+.registration-panel {
+	@apply relative mx-auto w-full min-w-0 max-w-2xl self-center px-3 py-6 sm:px-10 sm:py-12 lg:px-14;
+}
+
+/* Fade the sketch behind copy when the introduction opens or space is tight. */
+.registration-theme:has(#event-description + [aria-expanded="true"])
+.registration-sketch {
+	opacity: 0.08;
+}
+
+@media (min-width: 64rem) and (max-height: 46rem) {
+	.registration-sketch {
+		width: 18rem;
+		opacity: 0.13;
+	}
+}
+
+.registration-panel :is(input, [role="checkbox"], [role="radio"], a) {
+	scroll-margin-block: 6rem;
+}
+
+.registration-theme input:-webkit-autofill,
+.registration-theme input:-webkit-autofill:hover,
+.registration-theme input:-webkit-autofill:focus {
+	-webkit-text-fill-color: var(--foreground);
+	-webkit-box-shadow: 0 0 0 1000px var(--card) inset;
 }

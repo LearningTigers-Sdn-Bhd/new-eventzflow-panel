@@ -1,3 +1,4 @@
+import { withPaymentDefaults } from "@/lib/public-registration/payment-options";
 import { restClient } from "@/utils/rest-api";
 import {
 	type CreateRegistrationFormRequest,
@@ -35,6 +36,8 @@ function transformRegistrationForm(
 		name: backend.name,
 		slug: backend.slug,
 		description: backend.description,
+		baseFieldsData: backend.base_fields_data ?? {},
+		paymentOptions: withPaymentDefaults(backend.payment_options),
 		customLabelsData: backend.custom_labels_data ?? [],
 		status: normalizeRegistrationFormStatus(backend.status),
 		position: backend.position,

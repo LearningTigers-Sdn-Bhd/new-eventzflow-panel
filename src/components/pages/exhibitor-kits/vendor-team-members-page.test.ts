@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { getExtraTeamMemberPaymentFeedback } from "./team-member-payment-result";
 import {
 	buildSingleTeamMemberPayload,
 	getExtraSlotSummary,
-	getExtraTeamMemberPaymentFeedback,
 	normalizeTeamMemberInput,
 } from "./vendor-team-members-page";
 
@@ -88,7 +88,7 @@ describe("vendor team member payload helpers", () => {
 			variant: "error",
 			title: "Payment not completed",
 			message:
-				"We could not confirm the payment. Please try again from the pending payment card.",
+				"We could not confirm the payment. Please try again from the booth's team page.",
 		});
 	});
 

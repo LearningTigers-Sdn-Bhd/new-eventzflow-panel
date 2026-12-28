@@ -1,5 +1,5 @@
 import { extractErrorMessage } from "@/utils/error-handler";
-import { publicRestClient } from "@/utils/rest-api";
+import { kyPublicClientForFormData, publicRestClient } from "@/utils/rest-api";
 import type {
 	CreatePaymentOrderPayload,
 	CreatePaymentOrderResponse,
@@ -109,6 +109,28 @@ export async function verifyPublicPayment(
 			payload,
 		);
 		return response.data;
+	} catch (error: unknown) {
+		const message = await extractErrorMessage(error);
+		throw new Error(message);
+	}
+}
+
+/** One receipt covers the group: the tickets we know, and any sharing its batch id. */
+export async function uploadPublicPaymentReceipt(
+	eventSlug: string,
+	publicId: string,
+	siblingPublicIds: string[],
+	receipt: File,
+) {
+	const body = new FormData();
+	body.append("payment_proof", receipt);
+	body.append("whole_group", "true");
+	for (const id of siblingPublicIds) body.append("sibling_public_ids[]", id);
+	try {
+		await kyPublicClientForFormData.post(
+			`v1/public/events/${eventSlug}/tickets/${publicId}/payment_proof`,
+			{ body },
+		);
 	} catch (error: unknown) {
 		const message = await extractErrorMessage(error);
 		throw new Error(message);

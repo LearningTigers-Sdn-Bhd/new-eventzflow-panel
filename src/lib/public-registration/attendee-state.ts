@@ -2,6 +2,13 @@ export interface AttendeeStateRow {
 	custom_fields_data: Record<string, string>;
 }
 
+export interface AttendeeFormRow extends AttendeeStateRow {
+	row_id: string;
+	attendee_name: string;
+	attendee_email: string;
+	attendee_phone: string;
+}
+
 interface AttendeeEmailStateRow {
 	attendee_email: string;
 }
@@ -9,6 +16,7 @@ interface AttendeeEmailStateRow {
 interface NormalizeAttendeeModeOptions<T extends AttendeeStateRow> {
 	registrationMode: "single" | "group";
 	minAttendees: number;
+	maxAttendees?: number | null;
 	createAttendee: () => T;
 }
 
@@ -18,6 +26,10 @@ export function normalizeAttendeesForMode<T extends AttendeeStateRow>(
 ): T[] {
 	if (options.registrationMode === "single") {
 		return attendees.length > 1 ? attendees.slice(0, 1) : attendees;
+	}
+
+	if (options.maxAttendees && attendees.length > options.maxAttendees) {
+		return attendees.slice(0, options.maxAttendees);
 	}
 
 	if (attendees.length >= options.minAttendees) {
@@ -30,6 +42,16 @@ export function normalizeAttendeesForMode<T extends AttendeeStateRow>(
 	}
 
 	return next;
+}
+
+/** A seat left without a name or email belongs to the first attendee. */
+export function fillBlankSeats<T extends AttendeeFormRow>(attendees: T[]): T[] {
+	return attendees.map((attendee) => ({
+		...attendee,
+		attendee_name: attendee.attendee_name.trim() || attendees[0].attendee_name,
+		attendee_email:
+			attendee.attendee_email.trim() || attendees[0].attendee_email,
+	}));
 }
 
 export function syncAttendeeCustomFieldKeys<T extends AttendeeStateRow>(
@@ -97,7 +119,7 @@ export function getDuplicateAttendeeEmailIndexes<
 
 	seen.forEach((indexes) => {
 		if (indexes.length > 1) {
-			indexes.forEach((index) => duplicates.add(index));
+			for (const index of indexes) duplicates.add(index);
 		}
 	});
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	type AttendeeStateRow,
+	fillBlankSeats,
 	getDuplicateAttendeeEmailIndexes,
 	normalizeAttendeesForMode,
 	syncAttendeeCustomFieldKeys,
@@ -53,6 +54,40 @@ describe("attendee-state", () => {
 		});
 
 		expect(next).toHaveLength(3);
+	});
+
+	test("group mode trims attendees beyond the maximum", () => {
+		const next = normalizeAttendeesForMode(
+			[mockAttendee("1"), mockAttendee("2"), mockAttendee("3")],
+			{
+				registrationMode: "group",
+				minAttendees: 1,
+				maxAttendees: 2,
+				createAttendee: () => mockAttendee("new"),
+			},
+		);
+
+		expect(next.map((row) => row.row_id)).toEqual(["1", "2"]);
+	});
+
+	test("blank seats take the first attendee's name and email", () => {
+		const row = {
+			row_id: "1",
+			attendee_name: "Jane",
+			attendee_email: "jane@example.com",
+			attendee_phone: "",
+			custom_fields_data: {},
+		};
+		const [, second] = fillBlankSeats([
+			row,
+			{ ...row, row_id: "2", attendee_name: " ", attendee_email: "" },
+		]);
+
+		expect(second).toMatchObject({
+			row_id: "2",
+			attendee_name: "Jane",
+			attendee_email: "jane@example.com",
+		});
 	});
 
 	test("sync custom fields keeps array reference when keys are already aligned", () => {
