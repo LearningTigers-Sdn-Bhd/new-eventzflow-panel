@@ -4,7 +4,7 @@ import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Download, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getPublicTicketDetails } from "@/lib/api/public-registration/endpoints";
 import type { PublicTicketDetails } from "@/lib/api/public-registration/types";
 import { TicketPdf } from "./TicketPdf";
@@ -96,10 +96,10 @@ export const TicketDownloadButton = ({
 						Boolean(ticket?.public_id),
 					);
 
-				if (validTickets.length === 0) {
+				if (validTickets.length !== normalizedPublicIds.length) {
 					setTickets([]);
 					setStatus("error");
-					toast.error("Ticket data is empty. Please try again.");
+					toast.error("Some tickets could not be loaded. Please try again.");
 					return;
 				}
 
@@ -136,22 +136,22 @@ export const TicketDownloadButton = ({
 				onClick={hasError ? retryPrepareTickets : undefined}
 				disabled={isLoading || normalizedPublicIds.length === 0}
 				variant="outline"
-				className="h-12 w-full rounded-xl border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-50"
+				className="min-h-12 w-full whitespace-normal rounded-xl font-semibold text-base"
 			>
 				{isLoading ? (
 					<>
 						<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-						Preparing Ticket...
+						Preparing ticket...
 					</>
 				) : hasError ? (
 					<>
 						<Download className="mr-2 h-4 w-4" />
-						Retry Ticket Download
+						Retry ticket download
 					</>
 				) : (
 					<>
 						<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-						Preparing Ticket...
+						Preparing ticket...
 					</>
 				)}
 			</Button>
@@ -160,27 +160,28 @@ export const TicketDownloadButton = ({
 
 	return (
 		<PDFDownloadLink
+			className={buttonVariants({
+				className:
+					"min-h-12 w-full whitespace-normal rounded-xl font-semibold text-base",
+			})}
 			document={<TicketPdf tickets={tickets} />}
 			fileName={`Ticket_${eventSlug}_${normalizedPublicIds[0]}.pdf`}
 		>
-			{({ loading }) => (
-				<Button
-					disabled={loading}
-					className="h-12 w-full rounded-xl bg-brand-green font-bold text-white shadow-brand-green/20 shadow-lg hover:bg-brand-green/90"
-				>
-					{loading ? (
-						<>
-							<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-							Generating PDF...
-						</>
-					) : (
-						<>
-							<Download className="mr-2 h-4 w-4" />
-							Save Ticket PDF
-						</>
-					)}
-				</Button>
-			)}
+			{({ loading, error }) =>
+				error ? (
+					"PDF unavailable"
+				) : loading ? (
+					<>
+						<Loader2 aria-hidden className="animate-spin" />
+						Generating PDF…
+					</>
+				) : (
+					<>
+						<Download aria-hidden />
+						{tickets.length > 1 ? "Save all tickets (PDF)" : "Save ticket PDF"}
+					</>
+				)
+			}
 		</PDFDownloadLink>
 	);
 };

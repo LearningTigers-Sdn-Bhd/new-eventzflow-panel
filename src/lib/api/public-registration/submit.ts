@@ -44,15 +44,16 @@ export async function submitGroupRegistrations(params: {
 	concurrency?: number;
 }) {
 	const concurrency = params.concurrency ?? 3;
-	const queue = [...params.attendees];
+	const queue = [...params.attendees.entries()];
 	const rows: GroupSubmissionRow[] = [];
 
 	async function worker() {
 		while (queue.length > 0) {
-			const attendee = queue.shift();
-			if (!attendee) {
+			const next = queue.shift();
+			if (!next) {
 				return;
 			}
+			const [index, attendee] = next;
 
 			try {
 				const data = await createPublicRegistration(params.eventSlug, {
@@ -73,17 +74,17 @@ export async function submitGroupRegistrations(params: {
 					},
 				});
 
-				rows.push({
+				rows[index] = {
 					attendee_name: attendee.attendee_name,
 					ok: true,
 					data,
-				});
+				};
 			} catch (error: unknown) {
-				rows.push({
+				rows[index] = {
 					attendee_name: attendee.attendee_name,
 					ok: false,
 					error: error instanceof Error ? error.message : "Submission failed",
-				});
+				};
 			}
 		}
 	}

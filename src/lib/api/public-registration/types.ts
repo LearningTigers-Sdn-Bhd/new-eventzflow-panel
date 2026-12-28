@@ -4,6 +4,8 @@ export interface PublicRegistrationFormItem {
 	slug: string;
 	name: string;
 	description: string | null;
+	/** 0 open, 1 waiting list, 2 closed */
+	status: number;
 	custom_labels_data: Array<{ key: string; label: string }>;
 }
 
@@ -36,6 +38,13 @@ export interface ExistingRegistrationTicketItem {
 	id: number;
 	public_id: string;
 	attendee_name: string;
+	attendee_phone: string | null;
+	registered_by_email: string | null;
+	ticket_type: string;
+	ticket_type_id: number;
+	/** The API sends decimals as strings. */
+	price: number | string;
+	waiting_list: boolean;
 	payment_status: "pending" | "paid" | "failed" | "refunded_payment";
 	status: string;
 	created_at: string;
@@ -129,6 +138,7 @@ export interface CreatedPublicRegistration {
 	payment_status: "pending" | "paid" | "failed" | "refunded_payment";
 	custom_fields_data: Record<string, string>;
 	qr_code_data: string;
+	waiting_list?: boolean;
 }
 
 export interface CreatePublicRegistrationResponse {

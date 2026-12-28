@@ -17,40 +17,47 @@ const assetSources = ["'self'", "data:", "blob:", "https:", apiOrigin]
 // Note: 'unsafe-inline'/'unsafe-eval' are required by Next.js runtime + a few
 // vendor libs. Kept as tight as the current stack allows; tighten further
 // (nonces) in the Phase-3 hardening pass.
-const csp = [
-	"default-src 'self'",
-	// 'wasm-unsafe-eval' is required in all environments: the PDF export lib
-	// (pdf-lib) compiles a WebAssembly module at runtime, which CSP treats as
-	// eval. It allows WASM compilation only — unlike 'unsafe-eval' it does not
-	// permit eval()/new Function for JS.
-	`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${
-		isDev ? " 'unsafe-eval'" : ""
-	}`,
-	"style-src 'self' 'unsafe-inline'",
-	`img-src ${assetSources}`,
-	"font-src 'self' data:",
-	`connect-src 'self' ${apiOrigin} https: wss:${
-		isDev ? " http://localhost:* ws://localhost:*" : ""
-	}`.trim(),
-	`media-src ${assetSources}`,
-	"worker-src 'self' blob:",
-	// Allow blob: documents (PDF previews) to render in an <iframe>, plus the
-	// hosted Notion help embed. Object/embed stays blocked via object-src 'none'
-	// below; images preview via <img> (img-src).
-	"frame-src 'self' blob: https://eventzflow.notion.site",
-	"frame-ancestors 'none'",
-	"form-action 'self'",
-	"base-uri 'self'",
-	"object-src 'none'",
-	// upgrade-insecure-requests rewrites every http:// subresource to https://.
-	// That's correct in production (real TLS) but breaks local dev, where the
-	// API on http://localhost:3000 has no TLS and the upgraded https:// request
-	// fails with ERR_SSL_PROTOCOL_ERROR. Only enable it outside development.
-	...(isDev ? [] : ["upgrade-insecure-requests"]),
-].join("; ");
+const buildCsp = ({ allowRazorpay = false } = {}) =>
+	[
+		"default-src 'self'",
+		// 'wasm-unsafe-eval' is required in all environments: the PDF export lib
+		// (pdf-lib) compiles a WebAssembly module at runtime, which CSP treats as
+		// eval. It allows WASM compilation only — unlike 'unsafe-eval' it does not
+		// permit eval()/new Function for JS.
+		`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${
+			isDev ? " 'unsafe-eval'" : ""
+		}${allowRazorpay ? " https://checkout.razorpay.com" : ""}`,
+		"style-src 'self' 'unsafe-inline'",
+		`img-src ${assetSources}`,
+		"font-src 'self' data:",
+		`connect-src 'self' ${apiOrigin} https: wss:${
+			isDev ? " http://localhost:* ws://localhost:*" : ""
+		}`.trim(),
+		`media-src ${assetSources}`,
+		"worker-src 'self' blob:",
+		// Allow blob: documents (PDF previews) to render in an <iframe>, plus the
+		// hosted Notion help embed. Object/embed stays blocked via object-src 'none'
+		// below; images preview via <img> (img-src).
+		`frame-src 'self' blob: https://eventzflow.notion.site${
+			allowRazorpay
+				? " https://checkout.razorpay.com https://api.razorpay.com"
+				: ""
+		}`,
+		"frame-ancestors 'none'",
+		// Razorpay posts a form that redirects on to the payer's own bank, so the
+		// target host can't be listed ahead of time.
+		`form-action 'self'${allowRazorpay ? " https:" : ""}`,
+		"base-uri 'self'",
+		"object-src 'none'",
+		// upgrade-insecure-requests rewrites every http:// subresource to https://.
+		// That's correct in production (real TLS) but breaks local dev, where the
+		// API on http://localhost:3000 has no TLS and the upgraded https:// request
+		// fails with ERR_SSL_PROTOCOL_ERROR. Only enable it outside development.
+		...(isDev ? [] : ["upgrade-insecure-requests"]),
+	].join("; ");
 
 const securityHeaders = [
-	{ key: "Content-Security-Policy", value: csp },
+	{ key: "Content-Security-Policy", value: buildCsp() },
 	{ key: "X-Frame-Options", value: "DENY" },
 	{ key: "X-Content-Type-Options", value: "nosniff" },
 	{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -91,11 +98,28 @@ const nextConfig: NextConfig = {
 		pagesBufferLength: 2,
 	},
 	async headers() {
+		// Pages that open Razorpay checkout. Later rules win per header.
+		const razorpayPages = ["/events/:slug/register/:path*"];
+
 		return [
 			{
 				source: "/:path*",
 				headers: securityHeaders,
 			},
+			...razorpayPages.map((source) => ({
+				source,
+				headers: [
+					{
+						key: "Content-Security-Policy",
+						value: buildCsp({ allowRazorpay: true }),
+					},
+					// Some banks open in a popup that must report back to checkout.
+					{
+						key: "Cross-Origin-Opener-Policy",
+						value: "same-origin-allow-popups",
+					},
+				],
+			})),
 		];
 	},
 };

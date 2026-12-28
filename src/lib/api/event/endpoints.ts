@@ -185,6 +185,8 @@ export async function removeEventPoster(eventId: string): Promise<Event> {
  * Public event info response (limited fields)
  */
 export interface PublicEventInfo {
+	/** The event is over, counting its whole last day. */
+	ended: boolean;
 	id: number;
 	title: string;
 	slug: string;

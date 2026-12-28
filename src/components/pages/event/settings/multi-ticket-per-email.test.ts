@@ -4,31 +4,31 @@ import { readFileSync } from "node:fs";
 describe("event multi-ticket-per-email setting", () => {
 	test("wires the admin toggle through hydration and update payload", () => {
 		const source = readFileSync(
-			new URL("./edit-info-form.tsx", import.meta.url),
+			new URL("./event-features-form.tsx", import.meta.url),
 			"utf8",
 		);
 
 		expect(source).toContain('name="allowMultipleTicketsPerEmail"');
-		expect(source).toContain("Allow multiple tickets per email");
+		expect(source).toContain("Allow Multiple Tickets per Email");
 		expect(source).toContain(
-			"One person can hold more than one ticket for this event.",
+			"Allow one person or email to hold more than one ticket for this event.",
 		);
 		expect(source).toContain(
 			"allow_multiple_tickets_per_email: value.allowMultipleTicketsPerEmail",
 		);
 		expect(source).toContain('"allowMultipleTicketsPerEmail",');
 		expect(source).toContain(
-			"event.allow_multiple_tickets_per_email ?? false,",
+			"event.allow_multiple_tickets_per_email || false,",
 		);
 		const registrationSource = readFileSync(
 			new URL(
-				"../../public-registration/PublicRegistrationForm.tsx",
+				"../../public-registration/steps/AttendeesStep.tsx",
 				import.meta.url,
 			),
 			"utf8",
 		);
 		expect(registrationSource).toContain(
-			"required={index === 0 || !allowMultipleTicketsPerEmail}",
+			"const isRequired = index === 0 || !allowMultipleTicketsPerEmail;",
 		);
 	});
 });

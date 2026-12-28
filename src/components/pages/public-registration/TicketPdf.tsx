@@ -1,13 +1,10 @@
 "use client";
 
 import {
-	Circle,
 	Document,
 	Image,
-	Line,
 	Page,
 	StyleSheet,
-	Svg,
 	Text,
 	View,
 } from "@react-pdf/renderer";

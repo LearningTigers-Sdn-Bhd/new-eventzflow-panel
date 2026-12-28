@@ -6,17 +6,26 @@ export interface TicketRegistrationRule {
 	max_attendees?: number | null;
 }
 
+export const registrationEmailSchema = z
+	.string()
+	.trim()
+	.email("Enter a valid email address, like name@company.com");
+
 export const attendeeSchema = z.object({
-	attendee_name: z.string().min(2, "Name is required"),
+	attendee_name: z.string().trim().min(1, "Enter a name"),
 	attendee_email: z
 		.string()
-		.email("Please enter a valid email")
+		.trim()
+		.email("Enter a valid email address")
 		.or(z.literal(""))
 		.transform((value) => value || undefined),
 	attendee_phone: z
 		.string()
 		.trim()
-		.regex(/^[+]?[\d\s\-()]+$/, "Please enter a valid phone number")
+		.regex(
+			/^[+]?[\d\s\-()]+$/,
+			"Enter a valid phone number, like +60 12 345 6789",
+		)
 		.or(z.literal(""))
 		.transform((value) => value || undefined),
 	custom_fields_data: z.record(z.string(), z.string()).optional(),
