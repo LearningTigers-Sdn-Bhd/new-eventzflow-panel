@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { use, useState } from "react";
 import { EmptyState } from "@/components/data-state";
+import { TeamMemberPaymentResult } from "@/components/pages/exhibitor-kits/team-member-payment-result";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -70,6 +71,7 @@ export default function ExhibitorKitsPage({
 
 	return (
 		<div className="space-y-4">
+			<TeamMemberPaymentResult />
 			<div className="flex flex-col gap-3 border border-dashed bg-accent px-0 py-0 md:px-2 md:py-4 lg:flex-row lg:items-center lg:px-4">
 				<div className="relative w-full flex-1">
 					<Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

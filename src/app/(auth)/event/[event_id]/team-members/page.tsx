@@ -1,6 +1,7 @@
 "use client";
 
-import { redirect } from "next/navigation";
+import type { Route } from "next";
+import { redirect, useSearchParams } from "next/navigation";
 import { use } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUserEventVendorId } from "@/hooks/use-event-vendors";
@@ -14,6 +15,7 @@ interface PageProps {
 export default function Page({ params }: PageProps) {
 	const { event_id } = use(params);
 	const eventId = Number.parseInt(event_id);
+	const query = useSearchParams().toString();
 
 	const { eventVendor, isLoading } = useCurrentUserEventVendorId(eventId);
 
@@ -36,9 +38,10 @@ export default function Page({ params }: PageProps) {
 		);
 	}
 
-	redirect(
+	const path =
 		eventVendor.exhibitor_kits.length === 1
 			? `/event/${eventId}/exhibitor-kits/${eventVendor.exhibitor_kits[0].id}/team-members`
-			: `/event/${eventId}/exhibitor-kits`,
-	);
+			: `/event/${eventId}/exhibitor-kits`;
+	// The payment gateway returns here with the outcome in the query.
+	redirect((query ? `${path}?${query}` : path) as Route);
 }

@@ -99,7 +99,10 @@ const nextConfig: NextConfig = {
 	},
 	async headers() {
 		// Pages that open Razorpay checkout. Later rules win per header.
-		const razorpayPages = ["/events/:slug/register/:path*"];
+		const razorpayPages = [
+			"/events/:slug/register/:path*",
+			"/event/:event_id/exhibitor-kits/:kit_id/team-members",
+		];
 
 		return [
 			{

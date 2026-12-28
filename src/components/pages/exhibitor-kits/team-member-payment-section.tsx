@@ -11,7 +11,7 @@ import {
 	Users,
 	XCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,6 +149,20 @@ export function TeamMemberPaymentSection({
 	});
 
 	const hasPaymentGateway = usesGatewayPaymentMode(paymentMode);
+
+	// Only a full page load picks up this page's Razorpay permission (see
+	// next.config.ts). Arriving by an in-app link keeps the previous page's, so
+	// load once more before anyone starts typing.
+	useEffect(() => {
+		if (!hasPaymentGateway) return;
+		const [navigation] = performance.getEntriesByType("navigation");
+		if (
+			navigation &&
+			new URL(navigation.name).pathname !== window.location.pathname
+		) {
+			window.location.reload();
+		}
+	}, [hasPaymentGateway]);
 
 	const handlePayNow = async () => {
 		if (hasPaymentGateway) {

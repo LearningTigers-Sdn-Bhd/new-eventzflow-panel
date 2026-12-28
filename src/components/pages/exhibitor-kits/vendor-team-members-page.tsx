@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, Info, Plus, Users } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -25,6 +24,7 @@ import { getEventVendors } from "@/lib/api/event-vendor";
 import { updateExhibitorKit } from "@/lib/api/exhibitor-kit";
 import type { ExhibitorTeamMember } from "@/lib/api/exhibitor-kit/response";
 import { getExhibitorTeamMemberLimit } from "@/lib/api/exhibitor-team-member-limit";
+import { TeamMemberPaymentResult } from "./team-member-payment-result";
 import { TeamMemberPaymentSection } from "./team-member-payment-section";
 import { DataTable } from "./team-members/data-table";
 import {
@@ -95,33 +95,6 @@ export function buildSingleTeamMemberPayload(member: TeamMemberInput) {
 	];
 }
 
-export function getExtraTeamMemberPaymentFeedback(
-	searchParams: URLSearchParams,
-) {
-	if (searchParams.get("source") !== "extra-team-member") {
-		return null;
-	}
-
-	if (searchParams.get("payment") === "success") {
-		return {
-			variant: "success" as const,
-			title: "Payment successful",
-			message: "Your extra team member payment was completed successfully.",
-		};
-	}
-
-	if (searchParams.get("payment") === "error") {
-		return {
-			variant: "error" as const,
-			title: "Payment not completed",
-			message:
-				"We could not confirm the payment. Please try again from the pending payment card.",
-		};
-	}
-
-	return null;
-}
-
 export function getExtraSlotSummary({
 	paid_extra_member_count,
 	used_paid_extra_member_count,
@@ -145,7 +118,6 @@ export function VendorTeamMembersPage({
 }: VendorTeamMembersPageProps) {
 	const queryClient = useQueryClient();
 	const { openConfirm, closeDialog } = useConfirmDialog();
-	const searchParams = useSearchParams();
 
 	// Fetch vendor data
 	const { data: vendors, isLoading: isLoadingVendor } = useQuery({
@@ -320,9 +292,6 @@ export function VendorTeamMembersPage({
 	});
 
 	const canAddMore = !limit || fee > 0 || currentCount < limit;
-	const paymentFeedback = getExtraTeamMemberPaymentFeedback(
-		new URLSearchParams(searchParams.toString()),
-	);
 
 	// Transform active members to table rows
 	const tableData: TeamMemberRow[] = useMemo(() => {
@@ -386,33 +355,7 @@ export function VendorTeamMembersPage({
 
 	return (
 		<div className="space-y-6 p-0">
-			{paymentFeedback && (
-				<Alert
-					className={
-						paymentFeedback.variant === "success"
-							? "rounded-none border-green-500 bg-green-50"
-							: "rounded-none border-red-500 bg-red-50"
-					}
-				>
-					<AlertCircle
-						className={
-							paymentFeedback.variant === "success"
-								? "h-4 w-4 text-green-600"
-								: "h-4 w-4 text-red-600"
-						}
-					/>
-					<AlertDescription
-						className={
-							paymentFeedback.variant === "success"
-								? "text-green-700"
-								: "text-red-700"
-						}
-					>
-						<span className="block font-medium">{paymentFeedback.title}</span>
-						<span>{paymentFeedback.message}</span>
-					</AlertDescription>
-				</Alert>
-			)}
+			<TeamMemberPaymentResult />
 
 			{/* Summary Cards - Only show when there's a limit */}
 			{limit && (
