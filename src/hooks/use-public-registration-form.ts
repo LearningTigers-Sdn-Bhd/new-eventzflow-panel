@@ -109,7 +109,7 @@ export function usePublicRegistrationForm({
 				formSlug,
 				sharedCustomFields: { registration_mode: formSlug },
 				registeredByEmail: leaderEmail,
-				batchId: attendees.length > 1 && !leaderEmail ? batchId : undefined,
+				batchId: attendees.length > 1 ? batchId : undefined,
 				bundle: bundleToken,
 				attendees: missing.map(({ attendee }) => ({
 					...attendee,

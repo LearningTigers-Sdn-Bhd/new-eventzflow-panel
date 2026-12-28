@@ -34,7 +34,7 @@ export async function submitGroupRegistrations(params: {
 	formSlug?: string;
 	sharedCustomFields?: Record<string, string>;
 	registeredByEmail?: string;
-	/** Ties a group together for payment when its leader gave no email. */
+	/** Ties a group together for payment and approval. */
 	batchId?: string;
 	attendees: Array<{
 		attendee_name: string;

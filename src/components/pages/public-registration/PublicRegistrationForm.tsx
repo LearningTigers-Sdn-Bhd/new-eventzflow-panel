@@ -507,20 +507,19 @@ export function PublicRegistrationForm({
 			}
 
 			if (outstanding) {
-				// A bank transfer needs the exact amount before it is made.
-				const due =
-					outstanding.total === null && paymentOptions.manual
-						? (
-								await getPublicTicketDetails(
-									eventSlug,
-									outstanding.ticket.public_id,
-								)
-							).payment_due
-						: null;
+				// The email may have registered more than one group; each is paid alone.
+				const { payment_due: due } = await getPublicTicketDetails(
+					eventSlug,
+					outstanding.ticket.public_id,
+				);
+				const publicIds =
+					due && due.people !== outstanding.publicIds.length
+						? [outstanding.ticket.public_id]
+						: outstanding.publicIds;
 				setExistingTicket(outstanding.ticket);
 				setCheckout({
 					ticketPublicId: outstanding.ticket.public_id,
-					publicIds: outstanding.publicIds,
+					publicIds,
 					total: due ? Number(due.amount) : outstanding.total,
 					people: due?.people,
 				});
@@ -529,7 +528,7 @@ export function PublicRegistrationForm({
 					outstanding.ticket.payment_proof_uploaded &&
 					outstanding.ticket.payment_status !== "failed"
 				) {
-					finish({ kind: "receipt", publicIds: outstanding.publicIds });
+					finish({ kind: "receipt", publicIds });
 					return false;
 				}
 				setCurrentStep(5);
