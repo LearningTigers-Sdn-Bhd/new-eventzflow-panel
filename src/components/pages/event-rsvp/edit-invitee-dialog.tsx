@@ -57,8 +57,8 @@ export function EditInviteeDialog({
 				<DialogHeader>
 					<DialogTitle>Edit invitee</DialogTitle>
 					<DialogDescription>
-						If you change the email address, the link they already have stops
-						working. Send them a new invitation afterwards.
+						If you change the email address or phone number, the link already
+						sent there stops working. Send a new invitation afterwards.
 					</DialogDescription>
 				</DialogHeader>
 				<form
