@@ -93,10 +93,12 @@ export function PublicRegistrationForm({
 	eventSlug,
 	formSlug,
 	bundleToken,
+	rsvpToken,
 }: {
 	eventSlug: string;
 	formSlug: string;
 	bundleToken?: string;
+	rsvpToken?: string;
 }) {
 	// 1 ticket type, 2 email, 3 attendees, 4 review, 5 payment, 6 complete
 	const [currentStep, setCurrentStep] = useState(1);
@@ -136,9 +138,15 @@ export function PublicRegistrationForm({
 		clearRegistered,
 		bundleData,
 		bundleError,
+		invitee,
 		checkExistingRegistration,
 		submit,
-	} = usePublicRegistrationForm({ eventSlug, formSlug, bundleToken });
+	} = usePublicRegistrationForm({
+		eventSlug,
+		formSlug,
+		bundleToken,
+		rsvpToken,
+	});
 
 	const loading =
 		eventQuery.isLoading ||
@@ -228,6 +236,22 @@ export function PublicRegistrationForm({
 			? `${attendees.length} × ${formatTicketPrice(unitPrice)}`
 			: null;
 
+	// Someone who accepted an invitation doesn't type what the organizer already
+	// entered. Only fills what is still empty.
+	useEffect(() => {
+		if (!invitee) return;
+		setEmail((current) => current || invitee.email);
+		setAttendees(([first, ...others]) => [
+			{
+				...first,
+				attendee_name: first.attendee_name || (invitee.name ?? ""),
+				attendee_email: first.attendee_email || invitee.email,
+				attendee_phone: first.attendee_phone || (invitee.phone ?? ""),
+			},
+			...others,
+		]);
+	}, [invitee]);
+
 	// Skip ticket selection when there is nothing to choose.
 	useEffect(() => {
 		if (loading || currentStep !== 1 || ticketTypes.length === 0) return;
@@ -262,6 +286,25 @@ export function PublicRegistrationForm({
 			syncAttendeeCustomFieldKeys(current, customLabelKeys),
 		);
 	}, [customLabelKeys]);
+
+	// The invited person's custom answers. Which fields exist depends on the
+	// ticket, so this follows the sync above.
+	useEffect(() => {
+		if (!invitee) return;
+		setAttendees(([first, ...others]) => [
+			{
+				...first,
+				custom_fields_data: Object.fromEntries(
+					customLabelKeys.map((key) => [
+						key,
+						first.custom_fields_data[key] ||
+							(invitee.custom_fields_data[key] ?? ""),
+					]),
+				),
+			},
+			...others,
+		]);
+	}, [invitee, customLabelKeys]);
 
 	useEffect(() => {
 		document.title = buildPublicRegistrationTypeTitle(
@@ -865,6 +908,16 @@ export function PublicRegistrationForm({
 					<RegistrationNotice tone="info" title={bundleData.name}>
 						{bundleData.remaining_count} of {bundleData.pass_limit} passes left
 						in this bundle.
+					</RegistrationNotice>
+				</div>
+			) : null}
+			{invitee?.status === "accepted" && currentStep < 6 ? (
+				<div className="mb-6">
+					<RegistrationNotice
+						tone="info"
+						title="Thank you, your answer is recorded"
+					>
+						Complete your registration below to get your ticket.
 					</RegistrationNotice>
 				</div>
 			) : null}

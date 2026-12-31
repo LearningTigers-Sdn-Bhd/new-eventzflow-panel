@@ -11,6 +11,7 @@ export const EMAIL_TYPE_LABELS: Record<string, string> = {
 	acknowledgement: "Application received",
 	rejection: "Application rejected",
 	rsvp_invitation: "RSVP invitation",
+	invitation_email: "Event invitation",
 };
 
 export function emailTypeLabel(emailType: string): string {

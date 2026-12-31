@@ -5,16 +5,17 @@ export default async function PublicRegistrationTypePage({
 	searchParams,
 }: {
 	params: Promise<{ slug: string; type: string }>;
-	searchParams: Promise<{ bundle?: string }>;
+	searchParams: Promise<{ bundle?: string; rsvp?: string }>;
 }) {
 	const { slug, type } = await params;
-	const { bundle } = await searchParams;
+	const { bundle, rsvp } = await searchParams;
 
 	return (
 		<PublicRegistrationForm
 			eventSlug={slug}
 			formSlug={type}
 			bundleToken={bundle}
+			rsvpToken={rsvp}
 		/>
 	);
 }

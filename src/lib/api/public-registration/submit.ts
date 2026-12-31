@@ -41,6 +41,7 @@ export async function submitGroupRegistrations(params: {
 		attendee_email?: string;
 		attendee_phone?: string;
 		custom_fields_data?: Record<string, string>;
+		rsvp_token?: string;
 	}>;
 	bundle?: string;
 	concurrency?: number;
@@ -68,6 +69,7 @@ export async function submitGroupRegistrations(params: {
 					registered_by_email: params.registeredByEmail,
 					registration_batch_id: params.batchId,
 					...(params.bundle ? { bundle: params.bundle } : {}),
+					...(attendee.rsvp_token ? { rsvp_token: attendee.rsvp_token } : {}),
 					custom_fields_data: {
 						...(params.sharedCustomFields ?? {}),
 						...(attendee.custom_fields_data ?? {}),

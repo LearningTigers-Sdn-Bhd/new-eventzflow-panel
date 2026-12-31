@@ -34,6 +34,7 @@ export default function PublicLayout({
 		pathname.startsWith("/auth") ||
 		pathname.startsWith("/forget-password") ||
 		pathname.startsWith("/event") ||
+		pathname.startsWith("/rsvp/") ||
 		pathname.startsWith("/vendor-signup") ||
 		pathname.startsWith("/payment") ||
 		pathname.startsWith("/exhibitor-kit");

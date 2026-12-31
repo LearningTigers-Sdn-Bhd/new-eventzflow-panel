@@ -135,6 +135,7 @@ export interface CreatePublicRegistrationPayload {
 	registration_batch_id?: string;
 	custom_fields_data?: Record<string, string>;
 	bundle?: string;
+	rsvp_token?: string;
 }
 
 export interface CreatedPublicRegistration {

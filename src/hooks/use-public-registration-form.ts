@@ -16,6 +16,7 @@ import {
 	validateAttendeeCount,
 } from "@/lib/api/public-registration/request";
 import { submitGroupRegistrations } from "@/lib/api/public-registration/submit";
+import { getPublicRsvp } from "@/lib/api/rsvp-invitation";
 import type { AttendeeFormRow } from "@/lib/public-registration/attendee-state";
 
 function compactCustomFields(fields: Record<string, string | undefined>) {
@@ -34,10 +35,13 @@ export function usePublicRegistrationForm({
 	eventSlug,
 	formSlug,
 	bundleToken,
+	rsvpToken,
 }: {
 	eventSlug: string;
 	formSlug: string;
 	bundleToken?: string;
+	/** Personal link of someone who accepted an RSVP invitation. */
+	rsvpToken?: string;
 }) {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
@@ -67,6 +71,13 @@ export function usePublicRegistrationForm({
 		queryKey: ["public-pass-bundle", eventSlug, bundleToken],
 		queryFn: () => getPublicPassBundle(eventSlug, bundleToken ?? ""),
 		enabled: Boolean(bundleToken),
+		retry: false,
+	});
+
+	const rsvpQuery = useQuery({
+		queryKey: ["public-rsvp", rsvpToken],
+		queryFn: () => getPublicRsvp(rsvpToken ?? ""),
+		enabled: Boolean(rsvpToken),
 		retry: false,
 	});
 
@@ -111,8 +122,10 @@ export function usePublicRegistrationForm({
 				registeredByEmail: leaderEmail,
 				batchId: attendees.length > 1 ? batchId : undefined,
 				bundle: bundleToken,
-				attendees: missing.map(({ attendee }) => ({
+				attendees: missing.map(({ row_id, attendee }) => ({
 					...attendee,
+					// The invitation is for one person: the first attendee.
+					rsvp_token: row_id === attendees[0].row_id ? rsvpToken : undefined,
 					custom_fields_data: compactCustomFields(
 						attendee.custom_fields_data ?? {},
 					),
@@ -161,6 +174,7 @@ export function usePublicRegistrationForm({
 		},
 		bundleData: bundleQuery.data ?? null,
 		bundleError: bundleQuery.error,
+		invitee: rsvpQuery.data ?? null,
 		checkExistingRegistration,
 		submit,
 	};

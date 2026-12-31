@@ -103,6 +103,7 @@ export type Event = {
 	use_rfid: boolean;
 	use_people_counter: boolean;
 	use_ticket_groups: boolean;
+	use_rsvp: boolean;
 	auto_assign_ticket_groups: boolean;
 	ticket_group_fill_mode: "mixed" | "ordered";
 	ticket_group_excluded_type_ids: number[];
@@ -157,6 +158,7 @@ export type EventSidebarEvent = Pick<
 	| "use_rfid"
 	| "use_people_counter"
 	| "use_ticket_groups"
+	| "use_rsvp"
 	| "use_feedback"
 	| "use_business_matching"
 	| "use_wedding"

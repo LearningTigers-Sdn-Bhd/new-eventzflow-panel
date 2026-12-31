@@ -30,6 +30,7 @@ import {
 	Logs,
 	type LucideIcon,
 	MailCheck,
+	MailQuestion,
 	MapPin,
 	MessageSquareHeart,
 	MessageSquareQuote,
@@ -47,6 +48,7 @@ import {
 	User,
 	UserCheck,
 	Users,
+	UserX,
 	Warehouse,
 } from "lucide-react";
 import type { IconType } from "react-icons";
@@ -130,6 +132,7 @@ const visible = {
 	hasRfid: (_p: Permissions, e?: EventSidebarEvent) => e?.use_rfid === true,
 	hasPeopleCounter: (_p: Permissions, e?: EventSidebarEvent) =>
 		e?.use_people_counter === true,
+	hasRsvp: (_p: Permissions, e?: EventSidebarEvent) => e?.use_rsvp === true,
 	hasVehicles: (_p: Permissions, e?: EventSidebarEvent) =>
 		e?.vehicles_enabled === true,
 	hasVendors: (_p: Permissions, e?: EventSidebarEvent) =>
@@ -500,6 +503,31 @@ const rawEventMenuConfig: EventMenuConfig = {
 						visible.hasExhibitorKit(p, e) &&
 						visible.eventAdmin(p) &&
 						!visible.vendor(p),
+				},
+			],
+		},
+
+		// ------------------------------------------------------------------------
+		// RSVP GROUP - Invite people, and see who accepted or declined
+		// ------------------------------------------------------------------------
+		{
+			id: "rsvp",
+			label: "RSVP",
+			icon: MailQuestion,
+			visible: (p, e) =>
+				visible.hasRsvp(p, e) && (p.isOrgOwner || p.isEventAdmin),
+			tabs: [
+				{
+					route: "rsvp-invitations",
+					label: "Invitations",
+					description: "Invite people and see who is coming.",
+					icon: MailQuestion,
+				},
+				{
+					route: "declined",
+					label: "Declined",
+					description: "People who said they are not coming.",
+					icon: UserX,
 				},
 			],
 		},

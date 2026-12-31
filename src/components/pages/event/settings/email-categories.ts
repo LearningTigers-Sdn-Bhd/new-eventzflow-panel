@@ -54,6 +54,7 @@ export const EMAIL_CATEGORIES: {
 		label: "Ticket Application (RSVP)",
 		group: "ticket",
 	},
+	{ key: "rsvp_invitation", label: "RSVP Invitation", group: "general" },
 	{
 		key: "exhibitor_registration_received",
 		label: "Exhibitor Registration Received (unpaid)",
