@@ -183,6 +183,14 @@ function buildColumns(
 			/>
 		),
 	};
+	const actions: ColumnDef<RsvpInvitation> = {
+		id: "actions",
+		size: 150,
+		enableHiding: false,
+		meta: { sticky: "right" },
+		header: "Actions",
+		cell: ({ row }) => renderActions(row.original),
+	};
 	return [
 		...(canManage ? [select] : []),
 		{
@@ -201,14 +209,7 @@ function buildColumns(
 			cell: ({ row }) => <SentStatus invitation={row.original} />,
 		},
 		...customFieldColumns(customFields),
-		{
-			id: "actions",
-			size: 150,
-			enableHiding: false,
-			meta: { sticky: "right" },
-			header: "Actions",
-			cell: ({ row }) => renderActions(row.original),
-		},
+		...(canManage ? [actions] : []),
 	];
 }
 
@@ -254,37 +255,33 @@ export function RsvpInvitationsView({
 					label="Copy personal RSVP link"
 					who={who}
 					icon={Copy}
-					onClick={() => copyToClipboard(invitation.link)}
+					onClick={() => copyToClipboard(invitation.link ?? "")}
 				/>
-				{canManage && (
-					<>
-						<RowAction
-							label="Edit details"
-							who={who}
-							icon={Pencil}
-							onClick={() => setEditing(invitation)}
-						/>
-						<RowAction
-							label="Remove from list"
-							who={who}
-							icon={Trash2}
-							className="text-destructive"
-							onClick={() =>
-								openConfirm({
-									title: "Remove this person?",
-									message: `${who} and their answer are deleted, and their personal link stops working. Any ticket they have stays valid.`,
-									confirmLabel: "Remove",
-									type: "destructive",
-									rounded: "no-rounded",
-									onConfirm: () => {
-										remove.mutate(invitation.id);
-										closeDialog();
-									},
-								})
-							}
-						/>
-					</>
-				)}
+				<RowAction
+					label="Edit details"
+					who={who}
+					icon={Pencil}
+					onClick={() => setEditing(invitation)}
+				/>
+				<RowAction
+					label="Remove from list"
+					who={who}
+					icon={Trash2}
+					className="text-destructive"
+					onClick={() =>
+						openConfirm({
+							title: "Remove this person?",
+							message: `${who} and their answer are deleted, and their personal link stops working. Any ticket they have stays valid.`,
+							confirmLabel: "Remove",
+							type: "destructive",
+							rounded: "no-rounded",
+							onConfirm: () => {
+								remove.mutate(invitation.id);
+								closeDialog();
+							},
+						})
+					}
+				/>
 			</div>
 		);
 	}
@@ -384,7 +381,7 @@ export function RsvpInvitationsView({
 						<CustomFieldLines fields={customFields} invitation={invitation} />
 						<Answer invitation={invitation} />
 						<SentStatus invitation={invitation} />
-						{renderActions(invitation)}
+						{canManage && renderActions(invitation)}
 					</>
 				)}
 				empty={{

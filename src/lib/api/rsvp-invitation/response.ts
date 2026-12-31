@@ -35,7 +35,8 @@ export interface RsvpInvitation {
 	whatsapp_status: "queued" | "sent" | "failed" | null;
 	whatsapp_sent_at: string | null;
 	whatsapp_error: string | null;
-	link: string;
+	/** Only for org owners: whoever holds it can answer for the person. */
+	link?: string;
 	/** `still_valid` on a declined person: the organizer has to deal with the ticket. */
 	ticket: { public_id: string; status: string; still_valid: boolean } | null;
 }
