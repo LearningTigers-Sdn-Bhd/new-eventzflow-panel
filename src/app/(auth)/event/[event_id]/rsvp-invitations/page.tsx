@@ -6,12 +6,16 @@ import { use } from "react";
 import { RsvpInvitationsView } from "@/components/pages/event-rsvp/rsvp-invitations-view";
 import { RsvpPageGuard } from "@/components/pages/event-rsvp/rsvp-page-guard";
 import { RsvpSettingsForm } from "@/components/pages/event-rsvp/rsvp-settings-form";
+import { RsvpTutorial } from "@/components/pages/event-rsvp/rsvp-tutorial";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSetEventActions } from "@/hooks/use-set-event-actions";
 
 const TABS = [
 	{ value: "people", label: "People", icon: Users },
 	{ value: "settings", label: "Settings", icon: Settings2 },
 ] as const;
+
+const HELP = <RsvpTutorial />;
 
 export default function RsvpInvitationsPage({
 	params,
@@ -19,6 +23,7 @@ export default function RsvpInvitationsPage({
 	params: Promise<{ event_id: string }>;
 }) {
 	const { event_id } = use(params);
+	useSetEventActions(HELP);
 	const [tab, setTab] = useQueryState(
 		"tab",
 		parseAsStringLiteral(TABS.map(({ value }) => value)).withDefault("people"),
